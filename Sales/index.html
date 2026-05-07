@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Landlord Vision — Sales Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --brand: #00A66A;
+    --brand-600: #00875A;
+    --brand-700: #006e49;
+    --brand-50: #E8F8F1;
+    --brand-100: #CFF0E0;
+    --bg: #F6F8FB;
+    --panel: #FFFFFF;
+    --panel-2: #F2F5F9;
+    --border: #E4E8EF;
+    --border-2: #D5DBE5;
+    --text: #0F1A24;
+    --text-2: #2B3947;
+    --muted: #67768A;
+    --muted-2: #8C99AC;
+    --warn: #E89B2A;
+    --bad: #E15265;
+    --info: #3F7CFF;
+    --shadow-sm: 0 1px 2px rgba(15, 26, 36, 0.05);
+    --shadow: 0 4px 14px rgba(15, 26, 36, 0.07);
+    --shadow-lg: 0 10px 40px rgba(15, 26, 36, 0.10);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --c1: #00A66A; --c2: #3F7CFF; --c3: #E89B2A; --c4: #B65CCB; --c5: #1FB6C1; --c6: #E15265; --c7: #6E7AAB;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; font-size: 14px; -webkit-font-smoothing: antialiased; }
+
+  /* Header */
+  .topbar { background: linear-gradient(135deg, var(--brand) 0%, var(--brand-600) 100%); color: white; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow); }
+  .topbar .brand { display: flex; align-items: center; gap: 14px; }
+  .topbar .brand svg { height: 26px; width: auto; }
+  .topbar .brand .div { width: 1px; height: 22px; background: rgba(255,255,255,0.3); }
+  .topbar .brand .title { font-weight: 600; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; opacity: .92; }
+  .topbar .toolbar { display: flex; gap: 8px; align-items: center; }
+  .topbar button { background: rgba(255,255,255,0.13); color: white; border: 1px solid rgba(255,255,255,0.2); padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background .15s; font-family: inherit; }
+  .topbar button:hover { background: rgba(255,255,255,0.22); }
+
+  /* Main layout */
+  main { max-width: 1320px; margin: 0 auto; padding: 24px 28px 80px; }
+
+  /* View tabs */
+  .view-tabs { display: inline-flex; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 4px; margin-bottom: 18px; box-shadow: var(--shadow-sm); }
+  .view-tabs button { background: transparent; border: none; padding: 8px 18px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); font-family: inherit; transition: all .15s; }
+  .view-tabs button.active { background: var(--brand); color: white; box-shadow: 0 2px 6px rgba(0,166,106,0.3); }
+  .view-tabs button:hover:not(.active) { color: var(--text); }
+
+  /* Month picker */
+  .month-picker { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 22px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 12px; }
+  .mp-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .mp-current { display: flex; flex-direction: column; }
+  .mp-current .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .mp-current .val { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+  .mp-spacer { flex: 1; }
+
+  .year-tabs { display: inline-flex; padding: 3px; background: var(--panel-2); border-radius: 8px; gap: 2px; }
+  .year-tabs button { background: transparent; color: var(--muted); border: none; padding: 6px 14px; border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer; font-family: inherit; transition: all .15s; }
+  .year-tabs button.active { background: var(--brand); color: white; box-shadow: 0 1px 3px rgba(0,166,106,.3); }
+  .year-tabs button:hover:not(.active) { color: var(--text); }
+
+  .yr-step { background: var(--panel); border: 1px solid var(--border); width: 32px; height: 32px; border-radius: 8px; cursor: pointer; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; font-family: inherit; transition: all .12s; }
+  .yr-step:hover:not(:disabled) { color: var(--brand); border-color: var(--brand-100); background: var(--brand-50); }
+  .yr-step:disabled { opacity: .35; cursor: not-allowed; }
+
+  .targets-pill { background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px 6px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-family: inherit; transition: all .15s; }
+  .targets-pill:hover { border-color: var(--brand); background: var(--brand-50); box-shadow: 0 1px 4px rgba(0,166,106,.12); }
+  .targets-pill .tp-icon { width: 22px; height: 22px; border-radius: 50%; background: var(--brand-50); color: var(--brand); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+  .targets-pill:hover .tp-icon { background: white; }
+  .targets-pill .tp-label { font-size: 12px; font-weight: 700; color: var(--text); letter-spacing: .02em; }
+  .targets-pill .tp-meta { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (max-width: 700px) { .targets-pill .tp-meta { display: none; } }
+
+  .month-chips { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+  @media (max-width: 700px) { .month-chips { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .month-chip { background: var(--panel-2); border: 1px solid transparent; padding: 8px 4px 8px; border-radius: 8px; cursor: pointer; text-align: center; font-family: inherit; font-size: 12px; font-weight: 600; color: var(--muted); transition: all .15s; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .month-chip .nm { font-size: 12px; font-weight: 600; }
+  .month-chip .ct { font-size: 10px; font-weight: 600; color: var(--muted-2); }
+  .month-chip:hover:not(.disabled):not(.active) { background: var(--brand-50); color: var(--brand); border-color: var(--brand-100); }
+  .month-chip.active { background: var(--brand); color: white; border-color: var(--brand); box-shadow: 0 2px 6px rgba(0,166,106,.3); }
+  .month-chip.active .ct { color: rgba(255,255,255,.85); }
+  .month-chip.has-data .nm::before { content: '●'; color: var(--brand); margin-right: 4px; font-size: 7px; vertical-align: middle; }
+  .month-chip.active.has-data .nm::before { color: white; }
+  .month-chip.disabled { opacity: .35; cursor: pointer; }
+  .month-chip.disabled:hover { opacity: .65; background: var(--brand-50); border-color: var(--brand-100); }
+  .month-chip.today { box-shadow: inset 0 0 0 1px var(--brand-100); }
+
+  /* Stats cards */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-sm); position: relative; overflow: hidden; transition: box-shadow .15s; }
+  .stat:hover { box-shadow: var(--shadow); }
+  .stat .stat-head { display: flex; justify-content: space-between; align-items: flex-start; }
+  .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  .stat .icon { width: 32px; height: 32px; border-radius: 8px; background: var(--brand-50); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .stat.s-deals .icon { background: #EAF1FF; color: var(--info); }
+  .stat.s-rev .icon { background: var(--brand-50); color: var(--brand); }
+  .stat.s-demos .icon { background: #FFF3E0; color: var(--warn); }
+  .stat.s-cr .icon { background: #F4E8F8; color: var(--c4); }
+  .stat .value { font-size: 28px; font-weight: 700; margin-top: 8px; letter-spacing: -0.02em; line-height: 1.1; }
+  .stat .target { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stat .bar { height: 6px; background: var(--panel-2); border-radius: 4px; margin-top: 12px; overflow: hidden; }
+  .stat .bar > div { height: 100%; background: var(--brand); border-radius: 4px; transition: width .4s ease; }
+  .stat.warn .bar > div { background: var(--warn); }
+  .stat.bad .bar > div { background: var(--bad); }
+  .stat .pct { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; }
+  .stat .pct .ach { font-weight: 600; color: var(--text-2); }
+  .stat .quick-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .stat .quick-btn { flex: 1; background: var(--panel-2); border: 1px solid var(--border); color: var(--text-2); padding: 6px 8px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 600; font-family: inherit; transition: all .12s; }
+  .stat .quick-btn:hover { background: var(--brand); color: white; border-color: var(--brand); }
+  .stat .quick-btn.minus:hover { background: var(--bad); border-color: var(--bad); }
+
+  /* Click-to-edit big number */
+  .stat .value.editable { cursor: pointer; border-radius: 6px; padding: 2px 6px; margin-left: -6px; transition: background .12s; display: inline-block; }
+  .stat .value.editable:hover { background: var(--brand-50); color: var(--brand); }
+  .stat .value-edit { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .stat .value-edit input { width: 90px; padding: 4px 8px; font-size: 24px; font-weight: 700; border: 1px solid var(--brand); border-radius: 7px; background: white; color: var(--text); font-family: inherit; box-shadow: 0 0 0 3px var(--brand-50); outline: none; }
+  .stat .value-edit .save-btn { background: var(--brand); color: white; border: none; padding: 6px 12px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 700; font-family: inherit; }
+  .stat .value-edit .save-btn:hover { background: var(--brand-600); }
+  .stat .value-edit .cancel-btn { background: transparent; color: var(--muted); border: none; padding: 6px 4px; cursor: pointer; font-size: 16px; font-family: inherit; }
+
+  /* Section */
+  .section-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; margin: 24px 0 12px; display: flex; justify-content: space-between; align-items: center; }
+  .section-title .pill-tag { color: var(--brand); background: var(--brand-50); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+
+  /* Targets row */
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-sm); margin-bottom: 18px; }
+  .targets-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .targets-row label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; display: flex; flex-direction: column; }
+  .targets-row input { margin-top: 6px; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 14px; font-family: inherit; transition: border-color .15s, box-shadow .15s; }
+  .targets-row input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-50); }
+
+  /* Add deal form */
+  .add-form { background: var(--panel); padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 22px; box-shadow: var(--shadow-sm); }
+  .add-form h3 { margin: 0 0 14px; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .add-form h3::before { content: '+'; width: 22px; height: 22px; background: var(--brand); color: white; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; }
+  .add-form .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .add-form label { display: flex; flex-direction: column; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .add-form input, .add-form select { margin-top: 6px; padding: 9px 12px; border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 8px; font-size: 14px; font-family: inherit; transition: border-color .15s, box-shadow .15s; }
+  .add-form input:focus, .add-form select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-50); }
+  .add-form select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'><path d='M1 1.5L6 6.5L11 1.5' stroke='%2367768A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px; cursor: pointer; }
+  .add-form select:hover { border-color: var(--border-2); }
+
+  /* Package & Payment chip groups */
+  .pkg-chips, .pay-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+  .pay-chips { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 600px) { .pkg-chips { grid-template-columns: repeat(2, 1fr); } }
+  .pkg-chip, .pay-chip { background: var(--panel); border: 1px solid var(--border); padding: 9px 8px; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); transition: all .12s; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .pkg-chip .price { font-size: 10px; font-weight: 500; color: var(--muted); }
+  .pkg-chip:hover, .pay-chip:hover { border-color: var(--border-2); background: var(--panel-2); }
+  .pkg-chip.active.pkg-Starter    { background: #FFF8DB; color: #A87900; border-color: #E8C949; box-shadow: 0 1px 3px rgba(168,121,0,.15); }
+  .pkg-chip.active.pkg-Starter .price    { color: #A87900; opacity: .8; }
+  .pkg-chip.active.pkg-Standard   { background: #FFF1E0; color: #C9610C; border-color: #ED9A4A; box-shadow: 0 1px 3px rgba(201,97,12,.15); }
+  .pkg-chip.active.pkg-Standard .price   { color: #C9610C; opacity: .8; }
+  .pkg-chip.active.pkg-Premium    { background: #FDE4E7; color: #C81E36; border-color: #E66575; box-shadow: 0 1px 3px rgba(200,30,54,.18); }
+  .pkg-chip.active.pkg-Premium .price    { color: #C81E36; opacity: .8; }
+  .pkg-chip.active.pkg-Enterprise { background: #F1E6FA; color: #7A2BB1; border-color: #B176D9; box-shadow: 0 1px 3px rgba(122,43,177,.18); }
+  .pkg-chip.active.pkg-Enterprise .price { color: #7A2BB1; opacity: .8; }
+  .pay-chip.active { background: var(--brand); color: white; border-color: var(--brand); box-shadow: 0 1px 3px rgba(0,166,106,.3); }
+  .chip-group-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; display: block; }
+  .req { color: var(--bad); font-weight: 700; margin-left: 2px; }
+  .chip-group.missing .pkg-chips, .chip-group.missing .pay-chips { box-shadow: 0 0 0 2px rgba(225,82,101,.18); border-radius: 10px; }
+  .add-form .actions { margin-top: 14px; display: flex; gap: 8px; }
+
+  /* Deal-type segmented control */
+  .seg-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--border); }
+  .seg-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  .seg-toggle { display: inline-flex; gap: 4px; padding: 4px; background: var(--panel-2); border-radius: 9px; flex-wrap: wrap; }
+  .seg-toggle input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+  .seg-toggle label { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); transition: all .15s; user-select: none; }
+  .seg-toggle label:hover { color: var(--text); }
+  .seg-toggle input:checked + label { background: var(--brand); color: white; box-shadow: 0 1px 3px rgba(0,166,106,.3); }
+  .seg-toggle input:checked + label .seg-sub { color: rgba(255,255,255,.85); }
+  .seg-sub { font-size: 11px; color: var(--muted-2); font-weight: 500; }
+
+  /* Legacy badge */
+  .legacy-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 4px; background: #F4E8F8; color: var(--c4); font-size: 10px; font-weight: 700; letter-spacing: .04em; border: 1px solid #E5CCEE; text-transform: uppercase; }
+  .legacy-badge.split { background: #FFF3E0; color: var(--warn); border-color: #FCE2BB; }
+
+  /* Stat icon for legacy */
+  .stat.s-legacy .icon { background: #F4E8F8; color: var(--c4); }
+
+  /* Discount preset chips */
+  .discount-section { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
+  .chip-row { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--panel); border: 1px solid var(--border); color: var(--text-2); padding: 6px 12px; border-radius: 7px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; transition: all .12s; display: inline-flex; align-items: center; gap: 6px; }
+  .chip:hover { background: var(--brand-50); border-color: var(--brand-100); color: var(--brand); }
+  .chip.active { background: var(--brand); color: white; border-color: var(--brand); box-shadow: 0 1px 3px rgba(0,166,106,.3); }
+  .chip.active:hover { background: var(--brand-600); color: white; }
+  .chip-sub { font-size: 10px; font-weight: 500; opacity: .7; padding: 1px 5px; background: rgba(0,0,0,0.06); border-radius: 4px; }
+  .chip.active .chip-sub { background: rgba(255,255,255,0.2); opacity: 1; }
+  .chip.preset-12for9 { border-style: dashed; }
+  .chip.preset-12for9.active { border-style: solid; }
+  .price-preview { margin-top: 16px; padding: 14px 16px; background: linear-gradient(135deg, var(--brand-50) 0%, #ffffff 100%); border: 1px solid var(--brand-100); border-radius: var(--radius-sm); font-size: 13px; display: none; }
+  .price-preview.show { display: block; }
+  .price-preview .lines { display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
+  .price-preview .lines .line { display: flex; justify-content: space-between; }
+  .price-preview .lines .line.total { color: var(--text); font-weight: 700; font-size: 17px; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--brand-100); }
+  .price-preview .lines .line.struck span:last-child { text-decoration: line-through; color: var(--muted-2); }
+  .price-preview .saved { color: var(--brand); font-weight: 700; }
+
+  /* Buttons */
+  button.primary { background: var(--brand); color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; font-family: inherit; transition: background .15s, transform .05s; box-shadow: 0 1px 2px rgba(0,166,106,0.25); }
+  button.primary:hover { background: var(--brand-600); }
+  button.primary:active { transform: translateY(1px); }
+  button.ghost { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-family: inherit; font-weight: 500; transition: all .12s; }
+  button.ghost:hover { background: var(--panel-2); border-color: var(--border-2); }
+  button.danger { background: transparent; color: var(--bad); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: inherit; font-weight: 500; }
+  button.danger:hover { background: rgba(225,82,101,0.08); border-color: var(--bad); }
+  button.icon { background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 5px 9px; border-radius: 6px; font-size: 16px; line-height: 1; transition: all .12s; }
+  button.icon:hover { background: var(--panel-2); color: var(--bad); }
+
+  /* Table */
+  .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--panel-2); }
+  th { text-align: left; padding: 11px 14px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-2); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--brand-50); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; color: var(--text); }
+  td.actions { text-align: right; width: 60px; }
+  tr.totals td { font-weight: 700; background: var(--panel-2) !important; color: var(--text); border-top: 2px solid var(--border-2); }
+  td input, td select { width: 100%; background: transparent; border: 1px solid transparent; color: var(--text); padding: 5px 8px; border-radius: 5px; font-size: 13px; font-family: inherit; }
+  td input:focus, td select:focus { background: var(--panel); border-color: var(--brand); outline: none; }
+  td input.num-edit { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Pills */
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+  .pill.brand { background: var(--brand-50); color: var(--brand); border-color: var(--brand-100); }
+  .pill.payment-monthly { background: #EAF1FF; color: var(--info); border-color: #D5E1FA; }
+  .pill.payment-annual { background: var(--brand-50); color: var(--brand); border-color: var(--brand-100); }
+  .pill.pkg-Starter    { background: #FFF8DB; color: #A87900; border-color: #F4E5A5; }
+  .pill.pkg-Standard   { background: #FFF1E0; color: #C9610C; border-color: #FAD3AB; }
+  .pill.pkg-Premium    { background: #FDE4E7; color: #C81E36; border-color: #F5BFC7; }
+  .pill.pkg-Enterprise { background: #F1E6FA; color: #7A2BB1; border-color: #DCC1F0; }
+
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); background: var(--panel); border: 1px dashed var(--border); border-radius: var(--radius); }
+  .empty .empty-icon { font-size: 32px; margin-bottom: 10px; opacity: .3; }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(15, 26, 36, 0.5); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; backdrop-filter: blur(4px); overflow-y: auto; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--panel); border-radius: var(--radius); padding: 24px; max-width: 400px; width: 100%; border: 1px solid var(--border); box-shadow: var(--shadow-lg); }
+  .modal h3 { margin: 0 0 14px; font-size: 17px; font-weight: 700; }
+  .modal input { width: 100%; padding: 10px 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 14px; font-family: inherit; }
+  .modal input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-50); }
+  .modal .actions { margin-top: 16px; display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* Edit-deal modal */
+  .modal.modal-large { max-width: 720px; max-height: 92vh; overflow-y: auto; padding: 0; }
+  .modal-large .modal-head { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; background: var(--panel); border-radius: var(--radius) var(--radius) 0 0; z-index: 1; }
+  .modal-large .modal-head h3 { margin: 0; font-size: 16px; }
+  .modal-large .modal-head .close { background: transparent; border: none; color: var(--muted); font-size: 22px; cursor: pointer; padding: 4px 10px; border-radius: 6px; line-height: 1; }
+  .modal-large .modal-head .close:hover { color: var(--text); background: var(--panel-2); }
+  .modal-large .modal-body { padding: 20px 22px; }
+  .modal-large .modal-foot { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: space-between; align-items: center; position: sticky; bottom: 0; background: var(--panel); border-radius: 0 0 var(--radius) var(--radius); }
+  .modal-large .modal-foot .right { display: flex; gap: 8px; }
+
+  /* Make table rows feel clickable */
+  tbody tr.clickable { cursor: pointer; }
+  tbody tr.clickable:hover td { background: var(--brand-50); }
+  tbody tr.clickable td.actions { text-align: right; }
+
+  /* Sortable column headers */
+  th.sortable { cursor: pointer; user-select: none; transition: color .12s; }
+  th.sortable:hover { color: var(--brand); }
+  th.sortable .sort-arrow { display: inline-block; margin-left: 4px; opacity: .35; font-size: 9px; transition: opacity .12s; }
+  th.sortable.active { color: var(--brand); }
+  th.sortable.active .sort-arrow { opacity: 1; }
+
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); background: var(--text); color: white; padding: 11px 22px; border-radius: 8px; box-shadow: var(--shadow-lg); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 200; font-size: 13px; font-weight: 500; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+  /* Sync + user pills in topbar */
+  .sync-pill, .user-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: white; }
+  .sync-pill.idle { background: rgba(255,255,255,0.18); }
+  .sync-pill.saving { background: rgba(232,155,42,0.4); border-color: rgba(232,155,42,0.6); }
+  .sync-pill.saved { background: rgba(255,255,255,0.18); }
+  .sync-pill.error { background: rgba(225,82,101,0.5); border-color: rgba(225,82,101,0.7); }
+  .user-pill { background: rgba(255,255,255,0.22); }
+
+  /* Login screen */
+  .login-bg { position: fixed; inset: 0; background: linear-gradient(135deg, #00A66A 0%, #00875A 100%); display: none; align-items: center; justify-content: center; z-index: 500; padding: 20px; }
+  .login-bg.open { display: flex; }
+  .login-card { background: white; padding: 36px 32px; border-radius: 16px; max-width: 400px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+  .login-card .brand-mark { display: flex; justify-content: center; margin-bottom: 24px; }
+  .login-card h2 { margin: 0 0 6px; font-size: 22px; font-weight: 700; text-align: center; letter-spacing: -0.01em; }
+  .login-card .sub { margin: 0 0 22px; color: var(--muted); text-align: center; font-size: 13px; }
+  .login-card label { display: block; margin-bottom: 14px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .login-card input { display: block; width: 100%; margin-top: 6px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 9px; font-size: 14px; font-family: inherit; transition: all .15s; }
+  .login-card input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-50); }
+  .login-card button.primary { width: 100%; padding: 12px; font-size: 14px; margin-top: 4px; }
+  .login-error { color: var(--bad); font-size: 13px; margin-bottom: 12px; min-height: 18px; font-weight: 500; }
+
+  /* Charts (Dashboard view) */
+  .chart-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .chart-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; }
+  .chart-card h4 { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+  .chart-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .chart-card.span-4 { grid-column: span 4; }
+  .chart-card.span-6 { grid-column: span 6; }
+  .chart-card.span-8 { grid-column: span 8; }
+  .chart-card.span-12 { grid-column: span 12; }
+  @media (max-width: 900px) {
+    .chart-card.span-4, .chart-card.span-6, .chart-card.span-8 { grid-column: span 12; }
+  }
+  .chart-svg { width: 100%; height: 100%; min-height: 200px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .legend .item { display: flex; align-items: center; gap: 6px; }
+  .legend .swatch { width: 10px; height: 10px; border-radius: 2px; }
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+  .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  .kpi .val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .kpi .delta { font-size: 12px; margin-top: 2px; }
+  .kpi .delta.up { color: var(--brand); }
+  .kpi .delta.down { color: var(--bad); }
+
+  /* Range selector for the dashboard */
+  .range-select { display: inline-flex; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-sm); margin-bottom: 14px; }
+  .range-select button { background: transparent; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; color: var(--muted); font-weight: 500; font-size: 12px; font-family: inherit; }
+  .range-select button.active { background: var(--brand); color: white; }
+
+  /* Discount badge */
+  .disc-badge { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 4px; background: var(--brand-50); color: var(--brand); font-size: 10px; font-weight: 700; letter-spacing: .03em; border: 1px solid var(--brand-100); }
+
+  /* Horizontal bar list (used by Top deals etc.) */
+  .hbar-list { display: flex; flex-direction: column; gap: 10px; }
+  .hbar-row { display: grid; grid-template-columns: 180px 1fr 80px; align-items: center; gap: 12px; font-size: 13px; }
+  .hbar-row .name { color: var(--text-2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hbar-row .name .sub { color: var(--muted); font-size: 11px; margin-left: 6px; font-weight: 400; }
+  .hbar-row .track { background: var(--panel-2); border-radius: 6px; height: 14px; position: relative; overflow: hidden; }
+  .hbar-row .track > div { height: 100%; background: linear-gradient(90deg, var(--brand) 0%, var(--brand-600) 100%); border-radius: 6px; transition: width .4s; }
+  .hbar-row .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+  @media (max-width: 700px) { .hbar-row { grid-template-columns: 110px 1fr 70px; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <svg width="194" height="31" viewBox="0 0 194 31" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M37.2254 0.459961C39.1507 1.61418 41.1202 2.64561 42.9277 3.90789C44.9022 5.28314 46.9749 5.98058 49.3815 5.67607C49.9365 5.6073 50.5112 5.66624 51.1644 5.66624C51.1644 6.77135 51.1644 7.78804 51.1644 8.79492C53.1635 9.99335 55.0839 11.1525 56.9994 12.3018C56.9405 12.4737 56.8373 12.4442 56.7587 12.4442C54.0426 12.4491 51.3265 12.4442 48.6104 12.4541C48.2617 12.4541 47.9817 12.3264 47.6969 12.1495C44.3619 10.0523 41.0171 7.95995 37.6772 5.86762C37.5299 5.7743 37.3776 5.6908 37.1713 5.57292C36.081 6.17213 34.9709 6.78117 33.8658 7.39512C30.9729 8.9963 28.0849 10.6024 25.1969 12.2085C24.9415 12.3509 24.6959 12.4541 24.3963 12.4541C21.8766 12.4491 19.357 12.4491 16.8374 12.4491C16.7588 12.4491 16.6802 12.4246 16.4297 12.3804C23.4483 8.35288 30.3295 4.41379 37.2254 0.459961Z" fill="#ffffff"/>
+    <path d="M12.8594 10.1605C12.8594 9.36484 12.8594 8.7116 12.8594 7.96995C15.6688 5.6615 18.5224 3.31867 21.4252 0.931641C24.0136 1.50138 26.6118 2.07113 29.4065 2.68016C27.437 3.80983 25.6344 4.84617 23.7877 5.90217C23.0165 5.21454 22.2749 4.54166 21.4743 3.82457C18.6256 5.9169 15.7965 7.99942 12.8594 10.1605Z" fill="#ffffff"/>
+    <path d="M4.29069 26.6387H12.2229V30.1063H0.179688V8.46094H4.29069V26.6387V26.6387Z" fill="#ffffff"/>
+    <path d="M24.7486 15.0424H28.6681V30.1062H24.7486V28.3086L24.6504 28.2447C23.5895 29.6888 21.9834 30.4304 20.1563 30.4304C15.9176 30.4304 13.3145 27.1888 13.3145 22.5915C13.3145 17.9648 15.9176 14.7231 20.1563 14.7231C22.0178 14.7231 23.6583 15.4943 24.6848 16.9727L24.7486 16.9383V15.0424ZM24.6848 24.1338V21.0198C24.2034 19.1239 22.7251 18.1956 21.0551 18.1956C18.8695 18.1956 17.1995 19.8312 17.1995 22.5964C17.1995 25.3567 18.8695 26.9972 21.0551 26.9972C22.7251 26.9923 24.2034 26.0591 24.6848 24.1338Z" fill="#ffffff"/>
+    <path d="M45.4293 20.5039V30.1061H41.4804V21.5304C41.5148 19.0255 40.4195 18.1267 38.5875 18.1267C37.2368 18.1267 35.8271 18.8978 35.277 20.6955V30.1061H31.3281V15.0422H34.8596V17.1935C35.8861 15.6218 37.6199 14.7524 39.7073 14.7524C43.2485 14.7574 45.4293 16.7171 45.4293 20.5039Z" fill="#ffffff"/>
+    <path d="M58.8578 8.46094H62.8068V30.1063H58.8873V28.3087L58.7891 28.2448C57.7282 29.6888 56.1221 30.4305 54.295 30.4305C50.0563 30.4305 47.4531 27.1888 47.4531 22.5916C47.4531 17.9649 50.0563 14.7232 54.295 14.7232C56.127 14.7232 57.7331 15.4599 58.7891 16.9089L58.8529 16.8745V8.46094H58.8578ZM58.8235 24.1338V21.0199C58.3421 19.124 56.8637 18.1957 55.1938 18.1957C53.0081 18.1957 51.3382 19.8313 51.3382 22.5965C51.3382 25.3568 53.0081 26.9973 55.1938 26.9973C56.8637 26.9924 58.3421 26.0592 58.8235 24.1338Z" fill="#ffffff"/>
+    <path d="M65.375 30.1063V8.46094H69.3583V30.1063H65.375Z" fill="#ffffff"/>
+    <path d="M71.2207 22.5915C71.2207 18.0974 74.4623 14.7231 78.9614 14.7231C83.4898 14.7231 86.7315 18.0974 86.7315 22.5915C86.7315 27.0561 83.4898 30.4304 78.9614 30.4304C74.4623 30.4304 71.2207 27.0561 71.2207 22.5915ZM82.817 22.5915C82.817 19.8607 81.0832 18.1907 78.9957 18.1907C76.8739 18.1907 75.1107 19.8607 75.1107 22.5915C75.1107 25.3224 76.8788 26.9923 78.9957 26.9923C81.0783 26.9923 82.817 25.3224 82.817 22.5915Z" fill="#ffffff"/>
+    <path d="M98.1016 14.787V18.5787C97.7185 18.4805 97.3305 18.451 96.913 18.451C95.1448 18.5787 93.6075 19.5119 93.0279 21.5994V30.1112H88.5977V15.0473H92.8707V17.7438H92.9346C93.9611 15.7546 95.6949 14.8509 97.4287 14.7575C97.6497 14.7232 97.91 14.7575 98.1016 14.787Z" fill="#ffffff"/>
+    <path d="M109.763 8.46094H113.712V30.1063H109.793V28.3087L109.694 28.2448C108.633 29.6888 107.027 30.4305 105.195 30.4305C100.957 30.4305 98.3535 27.1888 98.3535 22.5916C98.3535 17.9649 100.957 14.7232 105.195 14.7232C107.027 14.7232 108.633 15.4599 109.694 16.9089L109.758 16.8745V8.46094H109.763ZM109.729 24.1338V21.0199C109.247 19.124 107.769 18.1957 106.099 18.1957C103.913 18.1957 102.244 19.8313 102.244 22.5965C102.244 25.3568 103.913 26.9973 106.099 26.9973C107.769 26.9924 109.247 26.0592 109.729 24.1338Z" fill="#ffffff"/>
+    <path d="M123.504 30.4599L115.154 8.46094H119.747L124.855 22.9649H125.046L130.154 8.46094H134.393L126.171 30.4599H123.504Z" fill="#ffffff"/>
+    <path d="M135.809 10.6122C135.809 9.39414 136.742 8.46094 137.994 8.46094C139.247 8.46094 140.18 9.39414 140.18 10.6122C140.18 11.8647 139.247 12.7635 137.994 12.7635C136.737 12.7635 135.809 11.8647 135.809 10.6122ZM136 30.1063V15.0425H139.949V30.1063H136Z" fill="#ffffff"/>
+    <path d="M141.844 28.5641L143.224 26.1574C144.285 27.1545 146.117 27.793 147.399 27.793C148.907 27.793 150.031 27.1839 150.031 26.0886C150.031 25.2193 149.388 24.8018 147.782 24.1928L146.048 23.5199C143.671 22.6211 142.58 21.1771 142.58 19.1191C142.58 16.3244 144.958 14.625 148.396 14.625C150.193 14.625 152.025 15.3617 152.954 16.2311L151.637 18.3824C150.64 17.6112 149.388 17.2281 148.396 17.2281C146.854 17.2281 146.053 17.9649 146.053 18.8342C146.053 19.6053 146.569 20.0572 148.175 20.6957L150.1 21.4668C152.541 22.4295 153.602 23.5886 153.602 25.6761C153.602 28.6623 150.807 30.46 147.693 30.46C145.12 30.46 143.032 29.5955 141.844 28.5641Z" fill="#ffffff"/>
+    <path d="M155.75 10.6122C155.75 9.39414 156.683 8.46094 157.936 8.46094C159.188 8.46094 160.121 9.39414 160.121 10.6122C160.121 11.8647 159.188 12.7635 157.936 12.7635C156.683 12.7635 155.75 11.8647 155.75 10.6122ZM155.942 30.1063V15.0425H159.89V30.1063H155.942Z" fill="#ffffff"/>
+    <path d="M161.947 22.5915C161.947 18.0974 165.189 14.7231 169.688 14.7231C174.216 14.7231 177.458 18.0974 177.458 22.5915C177.458 27.0561 174.216 30.4304 169.688 30.4304C165.194 30.4304 161.947 27.0561 161.947 22.5915ZM173.544 22.5915C173.544 19.8607 171.81 18.1907 169.722 18.1907C167.6 18.1907 165.837 19.8607 165.837 22.5915C165.837 25.3224 167.605 26.9923 169.722 26.9923C171.81 26.9923 173.544 25.3224 173.544 22.5915Z" fill="#ffffff"/>
+    <path d="M193.518 20.5039V30.1061H189.569V21.5304C189.604 19.0255 188.508 18.1267 186.676 18.1267C185.326 18.1267 183.916 18.8978 183.371 20.6955V30.1061H179.422V15.0422H182.953V17.1935C183.98 15.6218 185.714 14.7524 187.801 14.7524C191.332 14.7574 193.518 16.7171 193.518 20.5039Z" fill="#ffffff"/>
+</svg>
+    <div class="div"></div>
+    <div class="title">Sales Tracker</div>
+  </div>
+  <div class="toolbar">
+    <span class="sync-pill" id="syncPill" title="Sync status">⏳ Syncing…</span>
+    <span class="user-pill" id="userPill" style="display:none"></span>
+    <button onclick="exportData()">Export JSON</button>
+    <button onclick="document.getElementById('importFile').click()">Import</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+    <button onclick="exportCSV()">Export CSV</button>
+    <button id="logoutBtn" onclick="signOut()" style="display:none">Sign out</button>
+  </div>
+</div>
+
+<!-- Sign-in overlay -->
+<div class="login-bg" id="loginScreen">
+  <div class="login-card">
+    <div class="brand-mark">
+      <svg width="160" height="26" viewBox="0 0 194 31" fill="#00A66A" xmlns="http://www.w3.org/2000/svg"><path d="M37.2254 0.459961C39.1507 1.61418 41.1202 2.64561 42.9277 3.90789C44.9022 5.28314 46.9749 5.98058 49.3815 5.67607C49.9365 5.6073 50.5112 5.66624 51.1644 5.66624C51.1644 6.77135 51.1644 7.78804 51.1644 8.79492C53.1635 9.99335 55.0839 11.1525 56.9994 12.3018C56.9405 12.4737 56.8373 12.4442 56.7587 12.4442C54.0426 12.4491 51.3265 12.4442 48.6104 12.4541C48.2617 12.4541 47.9817 12.3264 47.6"/></svg>
+    </div>
+    <h2>Sign in to Sales Tracker</h2>
+    <p class="sub">Use the email &amp; password your admin set up on Supabase.</p>
+    <form id="loginForm" onsubmit="signIn(event)">
+      <label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></label>
+      <div id="loginError" class="login-error"></div>
+      <button type="submit" class="primary" id="loginBtn">Sign in</button>
+    </form>
+  </div>
+</div>
+
+<main>
+
+  <div class="view-tabs">
+    <button id="viewMonth" class="active" onclick="setView('month')">Month View</button>
+    <button id="viewDash" onclick="setView('dash')">Dashboard</button>
+  </div>
+
+  <!-- ============== MONTH VIEW ============== -->
+  <section id="monthView">
+    <div class="month-picker" id="monthPicker"></div>
+
+    <div class="summary-grid" id="summary"></div>
+
+    <div class="add-form">
+      <h3>Add a deal</h3>
+      <form id="dealForm" onsubmit="addDeal(event)">
+        <div class="seg-row">
+          <span class="seg-label">Deal type</span>
+          <div class="seg-toggle">
+            <input type="radio" name="legacy" value="" id="leg-no" checked onchange="recalcPreview()">
+            <label for="leg-no">New deal</label>
+            <input type="radio" name="legacy" value="solo" id="leg-solo" onchange="recalcPreview()">
+            <label for="leg-solo">Legacy migration <span class="seg-sub">£25 comm</span></label>
+            <input type="radio" name="legacy" value="split" id="leg-split" onchange="recalcPreview()">
+            <label for="leg-split">Legacy + teammate <span class="seg-sub">£15 comm</span></label>
+          </div>
+        </div>
+        <div class="grid">
+          <label>Customer name <span class="req">*</span><input name="customer" required placeholder="Name"></label>
+          <label>Tenancies <span class="req">*</span><input name="units" type="number" step="1" min="0" required placeholder="0" oninput="recalcPreview()"></label>
+          <label>Date <span class="req">*</span><input name="date" type="date" required></label>
+        </div>
+        <div class="chip-group" id="pkgChipGroup" style="margin-top:14px">
+          <span class="chip-group-label">Package <span class="req">*</span></span>
+          <input type="hidden" name="package" value="">
+          <div class="pkg-chips" id="pkgChips"></div>
+        </div>
+        <div class="chip-group" id="payChipGroup" style="margin-top:14px">
+          <span class="chip-group-label">Payment <span class="req">*</span></span>
+          <input type="hidden" name="payment" value="">
+          <div class="pay-chips" id="payChips"></div>
+        </div>
+
+        <div class="discount-section">
+          <div class="seg-row" style="border:none;padding:0;margin:0 0 10px">
+            <span class="seg-label">Quick discount</span>
+            <div class="chip-row" id="presetChips">
+              <button type="button" class="chip active" onclick="applyPreset('none')">None</button>
+              <button type="button" class="chip" onclick="applyPreset('10')">10% off</button>
+              <button type="button" class="chip" onclick="applyPreset('15')">15% off</button>
+              <button type="button" class="chip" onclick="applyPreset('20')">20% off</button>
+              <button type="button" class="chip" onclick="applyPreset('25')">25% off</button>
+              <button type="button" class="chip preset-12for9" onclick="applyPreset('12for9')">12 for 9 <span class="chip-sub">Annual</span></button>
+              <button type="button" class="chip" onclick="applyPreset('custom')">Custom</button>
+            </div>
+          </div>
+          <div class="grid" id="discountFields" style="display:none">
+            <label>Discount type<select name="discount_type" onchange="recalcPreview()">
+              <option value="">None</option>
+              <option value="pct">% off</option>
+              <option value="fixed">£ off / mo</option>
+              <option value="override">Override £/mo</option>
+            </select></label>
+            <label>Discount amount<input name="discount_value" type="number" step="0.01" min="0" placeholder="0" oninput="recalcPreview()"></label>
+            <label>Duration<select name="discount_months" onchange="recalcPreview()">
+              <option value="">Indefinite</option>
+              <option value="3">First 3 months</option>
+              <option value="6">First 6 months</option>
+              <option value="12">First 12 months</option>
+            </select></label>
+          </div>
+        </div>
+        <div id="pricePreview" class="price-preview"></div>
+        <div class="actions">
+          <button type="submit" class="primary">Add deal</button>
+          <button type="button" class="ghost" onclick="resetForm()">Clear</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="section-title">
+      Deals
+      <span style="color:var(--muted);font-size:11px;text-transform:none;letter-spacing:0;font-weight:500">Click a row to edit</span>
+    </div>
+    <div id="dealsTable"></div>
+  </section>
+
+  <!-- ============== DASHBOARD VIEW ============== -->
+  <section id="dashView" style="display:none">
+    <div class="range-select" id="rangeSelect">
+      <button data-r="3" onclick="setRange(3)">Last 3 mo</button>
+      <button data-r="6" class="active" onclick="setRange(6)">Last 6 mo</button>
+      <button data-r="12" onclick="setRange(12)">Last 12 mo</button>
+      <button data-r="all" onclick="setRange('all')">All time</button>
+    </div>
+    <div class="kpi-row" id="dashKpis"></div>
+    <div class="chart-grid" id="dashCharts"></div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">New month</h3>
+    <input id="modalInput" placeholder="e.g. Jun 2026">
+    <div class="actions">
+      <button class="ghost" onclick="closeModal()">Cancel</button>
+      <button class="primary" onclick="confirmModal()">Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="targetsModal">
+  <div class="modal">
+    <h3 id="targetsTitle">Monthly targets</h3>
+    <div id="targetsRow" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px"></div>
+    <div class="actions" style="justify-content:space-between">
+      <button class="danger" onclick="deleteMonth(activeMonth);closeTargetsModal()">Delete this month</button>
+      <button class="ghost" onclick="closeTargetsModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="editModal">
+  <div class="modal modal-large">
+    <div class="modal-head">
+      <h3 id="editModalTitle">Edit deal</h3>
+      <button class="close" onclick="closeEditModal()" title="Close">×</button>
+    </div>
+    <div class="modal-body" id="editModalBody"></div>
+    <div class="modal-foot">
+      <button class="danger" onclick="deleteEditingDeal()">Delete deal</button>
+      <div class="right">
+        <button class="ghost" onclick="closeEditModal()">Cancel</button>
+        <button class="primary" onclick="saveEditingDeal()">Save changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============== SUPABASE CLOUD SYNC ============== */
+const SUPABASE_URL = 'https://mdgfvxqhrsamkxioeuvb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_WT8WogrPi2fR_cixuY0rRg_TGZE4vRC';
+const supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+});
+const ROW_ID = 'main';
+let cloudReady = false;
+let saveTimer = null;
+let writeId = 0; // distinguishes our own writes from realtime echoes
+
+const SEED ={"Apr 2025":{"targets":{"demo_target":38,"deal_target":15.200000000000001,"revenue_target":836.0000000000001},"deals":[{"customer":"Balbinder Battu","value":23.97,"payment":"Monthly","units":10.0,"date":"2025-04-05","arpa":23.97,"package":"Standard","comms":23.97},{"customer":"Jenny Mullholland","value":41.22,"payment":"Monthly","units":15.0,"date":"2025-04-17","arpa":41.22,"package":"Standard","comms":41.22},{"customer":"Warren Burgess","value":31.97,"payment":"Monthly","units":15.0,"date":"2025-04-11","arpa":31.97,"package":"Premium","comms":31.97},{"customer":"Paul Smithson","value":39.97,"payment":"Monthly","units":15.0,"date":"2025-04-11","arpa":39.97,"package":"Premium","comms":39.97},{"customer":"Stuart Shepard","value":16.48,"payment":"Monthly","units":10.0,"date":"2025-04-11","arpa":16.48,"package":"Standard","comms":16.48},{"customer":"Sharuk Rahman","value":35.98,"payment":"Monthly","units":15.0,"date":"2025-04-14","arpa":35.98,"package":"Premium","comms":35.98},{"customer":"Laura Boyle","value":61.58,"payment":"Monthly","units":60.0,"date":"2025-04-22","arpa":61.58,"package":"Starter","comms":61.58},{"customer":"Sandeep","value":73.47,"payment":"Monthly","units":34.0,"date":"2025-04-23","arpa":73.47,"package":"Premium","comms":null},{"customer":"Colin Brace","value":129.67,"payment":"Monthly","units":89.0,"date":"2025-04-24","arpa":129.67,"package":"Premium","comms":null},{"customer":"Harshad","value":134.5,"payment":"Monthly","units":100.0,"date":"2025-04-24","arpa":134.5,"package":"Premium","comms":134.5},{"customer":"Philppa Slade","value":63.81,"payment":"Monthly","units":42.0,"date":"2025-04-25","arpa":63.81,"package":"Premium","comms":null},{"customer":"Katie Ellis","value":44.98,"payment":"Monthly","units":25.0,"date":"2025-04-25","arpa":44.98,"package":"Premium","comms":44.98},{"customer":"Ross Richardson","value":44.97,"payment":"Monthly","units":15.0,"date":"2025-04-28","arpa":44.97,"package":"Premium","comms":44.97},{"customer":"Henry Summers","value":197.49,"payment":"Monthly","units":250.0,"date":"2025-04-28","arpa":197.49,"package":"Enterprise","comms":197.49},{"customer":"Anthony Fear","value":106.27,"payment":"Annual","units":66.0,"date":"2025-04-30","arpa":106.27,"package":"Premium","comms":106.27},{"customer":"Lewis Jaundrell","value":234.91,"payment":null,"units":85.0,"date":null,"arpa":234.91,"package":null,"comms":234.91},{"customer":"Abi Monk","value":99.97,"payment":"Monthly","units":25.0,"date":"2025-04-04","arpa":99.97,"package":"Premium","comms":99.97},{"customer":"natalie turrington","value":85.47,"payment":"Monthly","units":42.0,"date":"2025-04-10","arpa":85.47,"package":"Standard","comms":85.47},{"customer":"Deborah Oakley","value":49.47,"payment":"Monthly","units":18.0,"date":"2025-04-11","arpa":49.47,"package":"Standard","comms":49.47}],"demos":40},"May 2025":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"Kevin Wade","value":39.26,"payment":"Annual","units":22.0,"date":"2025-05-01","arpa":39.26,"package":"Premium","comms":39.26},{"customer":"Yosef Apter","value":143.72,"payment":"Monthly","units":50.0,"date":"2025-05-01","arpa":143.72,"package":"Enterprise","comms":null},{"customer":"Yousuf","value":45.02,"payment":"Annual","units":25.0,"date":"2025-05-08","arpa":45.02,"package":"Premium","comms":45.02},{"customer":"Lowry","value":34.97,"payment":"Monthly","units":10.0,"date":"2025-05-08","arpa":34.97,"package":"Standard","comms":34.97},{"customer":"Rob Fox","value":23.98,"payment":"Annual","units":10.0,"date":"2025-05-12","arpa":23.98,"package":"Standard","comms":23.98},{"customer":"Liz","value":39.97,"payment":"Annual","units":15.0,"date":"2025-05-14","arpa":39.97,"package":"Premium","comms":39.97},{"customer":"Ben russell","value":47.47,"payment":"Monthly","units":20.0,"date":"2025-05-14","arpa":47.47,"package":"Standard","comms":47.47},{"customer":"Lee holden","value":99.97,"payment":"Monthly","units":15.0,"date":"2025-05-14","arpa":99.97,"package":"Premium","comms":99.97},{"customer":"Emily o'brien","value":39.97,"payment":"Annual","units":15.0,"date":"2025-05-16","arpa":39.97,"package":"Premium","comms":39.97},{"customer":"Prosper","value":43.97,"payment":"Annual","units":15.0,"date":"2025-05-20","arpa":43.97,"package":"Premium","comms":43.97},{"customer":"Victoria","value":21.77,"payment":"Annual","units":7.0,"date":"2025-05-23","arpa":21.77,"package":"Starter","comms":null},{"customer":"Richard","value":52.57,"payment":"Monthly","units":20.0,"date":"2025-05-27","arpa":52.57,"package":"Premium","comms":52.57},{"customer":"David Mainprize","value":33.97,"payment":"Annual","units":15.0,"date":"2025-05-30","arpa":33.97,"package":"Premium","comms":33.97},{"customer":"James Martin","value":31.98,"payment":"Annual","units":15.0,"date":"2025-05-30","arpa":31.98,"package":"Premium","comms":31.98},{"customer":"Simon Kelly","value":157.47,"payment":"Monthly","units":90.0,"date":"2025-05-30","arpa":157.47,"package":"Premium","comms":157.47},{"customer":"Vaishalli patel","value":21.97,"payment":"Monthly","units":5.0,"date":"2025-05-27","arpa":21.97,"package":"Starter","comms":21.97},{"customer":"Shirmen Chen","value":44.97,"payment":"Monthly","units":15.0,"date":"2025-05-30","arpa":44.97,"package":"Premium","comms":44.97},{"customer":"Louisa Brown","value":103.47,"payment":"Monthly","units":54.0,"date":"2025-05-30","arpa":103.47,"package":"Premium","comms":103.47}],"demos":41},"Jun 2025":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"Paul Herilhy","value":34.11,"payment":"Monthly","units":20.0,"date":"2025-06-02","arpa":34.11,"package":"Premium","comms":34.11},{"customer":"Ed Robson","value":93.27,"payment":"Annual","units":56.0,"date":"2025-06-02","arpa":93.27,"package":"Premium","comms":93.27},{"customer":"Bilal Ikram","value":56.23,"payment":"Monthly","units":35.0,"date":"2025-06-03","arpa":56.23,"package":"Premium","comms":null},{"customer":"Toni Bufton","value":101.23,"payment":"Monthly","units":45.0,"date":"2025-06-03","arpa":101.23,"package":"Enterprise","comms":101.23},{"customer":"Umer","value":29.72,"payment":"Monthly","units":10.0,"date":"2025-06-05","arpa":29.72,"package":"Standard","comms":29.72},{"customer":"Siobhan","value":33.73,"payment":"Monthly","units":15.0,"date":"2025-06-05","arpa":33.73,"package":"Premium","comms":33.73},{"customer":"John Turner","value":97.97,"payment":"Annual","units":50.0,"date":"2025-06-09","arpa":97.97,"package":"Enterprise","comms":122.47},{"customer":"Nick Nightingale","value":41.7,"payment":"Annual","units":22.0,"date":"2025-06-10","arpa":41.7,"package":"Premium","comms":null},{"customer":"Sanjeev","value":31.98,"payment":"Annual","units":15.0,"date":"2025-06-09","arpa":31.98,"package":"Premium","comms":31.98},{"customer":"Hayley","value":115.79,"payment":"Monthly","units":91.0,"date":null,"arpa":115.79,"package":null,"comms":115.79},{"customer":"Mohammed Osman","value":72.22,"payment":"Annual","units":25.0,"date":null,"arpa":72.22,"package":null,"comms":null},{"customer":"Tanveer","value":39.97,"payment":"Annual","units":15.0,"date":null,"arpa":39.97,"package":null,"comms":null},{"customer":"Martin Hill","value":52.47,"payment":"Monthly","units":20.0,"date":null,"arpa":52.47,"package":null,"comms":52.47},{"customer":"Tala","value":47.77,"payment":"Annual","units":21.0,"date":null,"arpa":47.77,"package":null,"comms":47.77},{"customer":"Mairead","value":39.97,"payment":"Annual","units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"James Marsh","value":55.47,"payment":"Monthly","units":22.0,"date":null,"arpa":55.47,"package":null,"comms":55.47},{"customer":"Amer","value":137.47,"payment":"Monthly","units":90.0,"date":null,"arpa":137.47,"package":null,"comms":137.47},{"customer":"Richard","value":44.97,"payment":"Monthly","units":15.0,"date":null,"arpa":44.97,"package":null,"comms":44.97},{"customer":"Jazz","value":59.88,"payment":"Annual","units":68.0,"date":null,"arpa":59.88,"package":null,"comms":59.88},{"customer":"Cheri","value":39.97,"payment":"Annual","units":15.0,"date":null,"arpa":39.97,"package":null,"comms":29.98},{"customer":"Gareth","value":49.18,"payment":"Monthly","units":49.0,"date":null,"arpa":49.18,"package":null,"comms":50.31},{"customer":"Qasem","value":84.97,"payment":"Monthly","units":50.0,"date":null,"arpa":84.97,"package":null,"comms":null},{"customer":"Anthony Fox","value":154.89,"payment":"Monthly","units":72.0,"date":null,"arpa":154.89,"package":null,"comms":154.89},{"customer":"Francisco","value":31.99,"payment":"Annual","units":29.0,"date":null,"arpa":31.99,"package":null,"comms":31.99},{"customer":"Jack Gibbs","value":99.97,"payment":"Monthly","units":null,"date":null,"arpa":null,"package":null,"comms":99.97}],"demos":32},"Jul 2025":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"Fatima","value":29.97,"payment":"Annual","units":10.0,"date":"2025-07-02","arpa":29.97,"package":"Standard","comms":29.97},{"customer":"DUV properties","value":33.73,"payment":"Monthly","units":15.0,"date":"2025-07-04","arpa":33.73,"package":"Premium","comms":33.73},{"customer":"Hamza Raza","value":34.97,"payment":"Monthly","units":10.0,"date":"2025-07-07","arpa":34.97,"package":"Standard","comms":34.97},{"customer":"Danny Bell","value":34.97,"payment":"Monthly","units":10.0,"date":"2025-07-07","arpa":34.97,"package":"Standard","comms":34.97},{"customer":"Garry Ayton","value":39.97,"payment":"Annual","units":15.0,"date":"2025-07-08","arpa":39.97,"package":"Premium","comms":39.97},{"customer":"Munir Ahmed","value":37.58,"payment":null,"units":30.0,"date":"2025-07-09","arpa":37.58,"package":"Standard","comms":null},{"customer":"Tanja","value":217.47,"payment":"Annual","units":130.0,"date":"2025-07-10","arpa":217.47,"package":"Premium","comms":217.47},{"customer":"Venkat Kodhati","value":44.97,"payment":null,"units":15.0,"date":"2025-07-13","arpa":44.97,"package":"Premium","comms":null},{"customer":"Sohail","value":35.98,"payment":"Monthly","units":15.0,"date":"2025-07-14","arpa":35.98,"package":"Premium","comms":35.98},{"customer":"Bob Kang","value":23.98,"payment":"Annual","units":10.0,"date":"2025-07-14","arpa":23.98,"package":"Standard","comms":23.98},{"customer":"Karen Townend","value":23.98,"payment":"Annual","units":10.0,"date":"2025-07-16","arpa":23.98,"package":"Standard","comms":23.98},{"customer":"Riviere Housing","value":84.97,"payment":"Annual","units":25.0,"date":"2025-07-01","arpa":84.97,"package":"Enterprise","comms":84.97},{"customer":"Jay Jones","value":49.66,"payment":"Monthly","units":35.0,"date":"2025-07-17","arpa":49.66,"package":"Standard","comms":49.66},{"customer":"Sanjay Katiyar","value":35.98,"payment":"Monthly","units":17.0,"date":"2025-07-21","arpa":35.98,"package":"Premium","comms":35.98},{"customer":"Denise Marsters","value":46.47,"payment":"Monthly","units":16.0,"date":"2025-07-22","arpa":46.47,"package":"Premium","comms":46.47},{"customer":"Tony Stanton","value":52.47,"payment":"Monthly","units":24.0,"date":"2025-07-25","arpa":52.47,"package":"Standard","comms":52.47},{"customer":"Greg","value":51.73,"payment":"Monthly","units":34.0,"date":"2025-07-27","arpa":51.73,"package":"Premium","comms":51.73},{"customer":"Ricky Sharpe","value":127.47,"payment":"Monthly","units":70.0,"date":"2025-07-30","arpa":127.47,"package":"Premium","comms":127.47}],"demos":43},"Aug 2025":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"Ryan Brazier","value":46.47,"payment":"Annual","units":20.0,"date":"2025-08-04","arpa":46.47,"package":"Premium","comms":46.47},{"customer":"Rumit Patel","value":65.97,"payment":"Annual","units":35.0,"date":"2025-08-06","arpa":65.97,"package":"Premium","comms":65.97},{"customer":"Mohmmed Nasir","value":39.97,"payment":"Annual","units":15.0,"date":null,"arpa":39.97,"package":"Premium","comms":39.97},{"customer":"Nigel Frost","value":17.99,"payment":"Monthly","units":15.0,"date":null,"arpa":null,"package":"Premium","comms":17.99},{"customer":"Param Sharma","value":68.99,"payment":"Monthly","units":100.0,"date":null,"arpa":68.99,"package":"Premium","comms":68.99},{"customer":"Obinna Aboh","value":39.97,"payment":"Annual","units":15.0,"date":null,"arpa":39.97,"package":"Premium","comms":39.97},{"customer":"Susan Hodge","value":39.97,"payment":"Annual","units":15.0,"date":null,"arpa":39.97,"package":"Premium","comms":39.97},{"customer":"Haja Karim","value":99.97,"payment":"Monthly","units":25.0,"date":null,"arpa":99.97,"package":"Enterprise","comms":99.97},{"customer":"Marcus Smart","value":89.97,"payment":"Monthly","units":45.0,"date":null,"arpa":89.97,"package":"Premium","comms":89.97}],"demos":13},"Sep 2025":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"Mia","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":44.97},{"customer":"Datland ltd","value":60.73,"payment":null,"units":39.0,"date":null,"arpa":60.73,"package":null,"comms":60.73},{"customer":"David stevens","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":29.97,"package":null,"comms":29.97},{"customer":"Barjane","value":47.01,"payment":null,"units":50.0,"date":null,"arpa":47.01,"package":null,"comms":47.01},{"customer":"James","value":99.97,"payment":null,"units":25.0,"date":null,"arpa":99.97,"package":null,"comms":null},{"customer":"Sally","value":31.48,"payment":null,"units":15.0,"date":null,"arpa":31.48,"package":null,"comms":31.48},{"customer":"beverely","value":31.98,"payment":null,"units":15.0,"date":null,"arpa":31.98,"package":null,"comms":31.98},{"customer":"Gary","value":34.97,"payment":null,"units":10.0,"date":null,"arpa":34.97,"package":null,"comms":34.97},{"customer":"Sara","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":29.97,"package":null,"comms":29.97},{"customer":"Mandi","value":34.97,"payment":null,"units":10.0,"date":null,"arpa":34.97,"package":null,"comms":null},{"customer":"Richard","value":91.47,"payment":null,"units":46.0,"date":null,"arpa":91.47,"package":null,"comms":null},{"customer":"Aaron","value":26.23,"payment":null,"units":10.0,"date":null,"arpa":26.23,"package":null,"comms":26.23},{"customer":"Steve","value":67.48,"payment":null,"units":45.0,"date":null,"arpa":67.48,"package":null,"comms":67.48},{"customer":"Katrina","value":31.98,"payment":null,"units":15.0,"date":null,"arpa":31.98,"package":null,"comms":31.98},{"customer":"Lisa","value":124.47,"payment":null,"units":80.0,"date":null,"arpa":124.47,"package":null,"comms":null},{"customer":"Simon","value":52.61,"payment":null,"units":28.0,"date":null,"arpa":52.61,"package":null,"comms":52.61},{"customer":"Kate","value":28.97,"payment":null,"units":12.0,"date":null,"arpa":28.97,"package":null,"comms":28.97},{"customer":"Andrew","value":31.98,"payment":null,"units":15.0,"date":null,"arpa":31.98,"package":null,"comms":31.98},{"customer":"Adelina","value":35.98,"payment":null,"units":15.0,"date":null,"arpa":35.98,"package":null,"comms":17.0},{"customer":"Catherine","value":29.97,"payment":null,"units":5.0,"date":null,"arpa":29.97,"package":null,"comms":29.97},{"customer":"Spencer Jones","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Yalcin","value":17.99,"payment":null,"units":15.0,"date":null,"arpa":17.99,"package":null,"comms":17.99},{"customer":"Mandy","value":27.98,"payment":null,"units":15.0,"date":null,"arpa":27.98,"package":null,"comms":27.98}],"demos":52},"Oct 2025":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"Graham","value":41.62,"payment":null,"units":null,"date":null,"arpa":41.62,"package":null,"comms":41.62},{"customer":"Stephen","value":39.99,"payment":null,"units":null,"date":null,"arpa":39.99,"package":null,"comms":39.99},{"customer":"Sam","value":34.97,"payment":null,"units":null,"date":null,"arpa":34.97,"package":null,"comms":34.97},{"customer":"Michael","value":29.97,"payment":null,"units":null,"date":null,"arpa":29.97,"package":null,"comms":29.97},{"customer":"Stephanie","value":60.0,"payment":null,"units":null,"date":null,"arpa":60.0,"package":null,"comms":60.0},{"customer":"Kewal","value":31.98,"payment":null,"units":null,"date":null,"arpa":31.98,"package":null,"comms":31.98},{"customer":"Tanaka","value":39.97,"payment":null,"units":null,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Mahmood Akhtar","value":72.47,"payment":null,"units":null,"date":null,"arpa":72.47,"package":null,"comms":72.47},{"customer":"Mohammed ansar","value":39.35,"payment":null,"units":null,"date":null,"arpa":39.35,"package":null,"comms":39.35},{"customer":"zoe andrews","value":29.97,"payment":null,"units":null,"date":null,"arpa":29.97,"package":null,"comms":29.97},{"customer":"Andrew","value":56.97,"payment":null,"units":null,"date":null,"arpa":56.97,"package":null,"comms":56.97},{"customer":"Richard","value":89.97,"payment":null,"units":null,"date":null,"arpa":89.97,"package":null,"comms":null},{"customer":"Steve","value":34.97,"payment":null,"units":null,"date":null,"arpa":34.97,"package":null,"comms":34.97},{"customer":"Rachel","value":34.97,"payment":null,"units":null,"date":null,"arpa":34.97,"package":null,"comms":34.97},{"customer":"Tim","value":19.97,"payment":null,"units":null,"date":null,"arpa":19.97,"package":null,"comms":19.97},{"customer":"Jonathan","value":27.43,"payment":null,"units":null,"date":null,"arpa":27.43,"package":null,"comms":27.43},{"customer":"Kay","value":167.28,"payment":null,"units":null,"date":null,"arpa":167.28,"package":null,"comms":167.28},{"customer":"Crsytal","value":22.48,"payment":null,"units":null,"date":null,"arpa":22.48,"package":null,"comms":22.48},{"customer":"comm","value":89.98,"payment":null,"units":null,"date":null,"arpa":89.98,"package":null,"comms":89.98}],"demos":43},"Nov 2025":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"Mohammed Tishat","value":122.47,"payment":"Monthly","units":80.0,"date":null,"arpa":122.47,"package":"Standard","comms":122.47},{"customer":"Laxmikant Kabra","value":72.22,"payment":"Annual","units":25.0,"date":null,"arpa":72.22,"package":"Enterprise","comms":72.22},{"customer":"David Rodger","value":68.93,"payment":"Annual","units":60.0,"date":null,"arpa":68.93,"package":"Premium","comms":68.93},{"customer":"Justin Weller","value":34.97,"payment":"Annual","units":10.0,"date":null,"arpa":34.97,"package":"Standard","comms":34.97},{"customer":"Lynn Vanessa Akers","value":26.97,"payment":"Annual","units":10.0,"date":null,"arpa":26.97,"package":"Standard","comms":26.97},{"customer":"Vikas Aggarwal","value":44.97,"payment":"Monthly","units":15.0,"date":null,"arpa":44.97,"package":"Premium","comms":44.97},{"customer":"Barrie Simpson","value":39.97,"payment":"Annual","units":15.0,"date":null,"arpa":39.97,"package":"Premium","comms":39.97},{"customer":"Gurvinder Bains","value":31.98,"payment":"Annual","units":15.0,"date":null,"arpa":31.98,"package":"Premium","comms":31.98},{"customer":"Nicola Slack","value":28.38,"payment":"Annual","units":15.0,"date":null,"arpa":28.38,"package":"Standard","comms":28.38},{"customer":"Mr Nicholas Britten","value":36.14,"payment":"Annual","units":19.0,"date":null,"arpa":36.14,"package":"Premium","comms":36.14},{"customer":"Nicholas Lipinski","value":63.18,"payment":"Annual","units":45.0,"date":null,"arpa":63.18,"package":"Premium","comms":63.18},{"customer":"DAVID CHARLES BATT","value":31.48,"payment":"Monthly","units":18.0,"date":null,"arpa":31.48,"package":"Standard","comms":31.48},{"customer":"Luke Clarke","value":39.97,"payment":"Annual","units":15.0,"date":null,"arpa":39.97,"package":"Premium","comms":null},{"customer":"Adrian Alexander Denton","value":29.97,"payment":"Annual","units":10.0,"date":null,"arpa":29.97,"package":"Standard","comms":29.97},{"customer":"Angela Barbaro-Robins","value":35.28,"payment":"Annual","units":26.0,"date":null,"arpa":35.28,"package":"Premium","comms":35.28},{"customer":"Leo Luo","value":29.72,"payment":"Monthly","units":10.0,"date":null,"arpa":29.72,"package":"Standard","comms":29.72},{"customer":"Roger Smalley","value":29.97,"payment":"Annual","units":10.0,"date":null,"arpa":29.97,"package":"Standard","comms":29.97},{"customer":"D CROSS DEVELOPMENT LTD","value":27.98,"payment":"Annual","units":15.0,"date":null,"arpa":27.98,"package":"Premium","comms":27.98},{"customer":"Sohail Sheikh","value":44.97,"payment":"Monthly","units":15.0,"date":null,"arpa":44.97,"package":"Premium","comms":null},{"customer":"Benjamin Senior","value":42.38,"payment":"Annual","units":25.0,"date":null,"arpa":42.38,"package":"Premium","comms":42.38},{"customer":"Guy Duckworth","value":33.73,"payment":"Monthly","units":15.0,"date":null,"arpa":33.73,"package":"Premium","comms":33.73}],"demos":43},"Dec 2025":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"Bola Ogunmefun","value":8.79,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"Robert Tincknell","value":7.99,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"Matthew Dill","value":8.79,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"Ross Powell","value":44.97,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"Rosalie Swan","value":31.98,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"Andrea Draper","value":31.48,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"ADAMO PAUL GATTO","value":39.97,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"Jennifer Robins","value":39.97,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"Hayder Mahdey","value":46.47,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"Charles Bosco","value":44.97,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"Sukh Saini","value":67.47,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null},{"customer":"Kirsty Brown","value":104.97,"payment":null,"units":null,"date":null,"arpa":null,"package":null,"comms":null}],"demos":43},"Jan 2026":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"john fawthrop","value":24.83,"payment":null,"units":15.0,"date":"28/01/2026","arpa":24.83,"package":null,"comms":24.83},{"customer":"carl bedward","value":81.67,"payment":null,"units":74.0,"date":"28/01/2026","arpa":81.67,"package":null,"comms":81.67},{"customer":"Jenna Hart","value":31.98,"payment":null,"units":15.0,"date":"28/01/2026","arpa":31.98,"package":null,"comms":31.98},{"customer":"Michael Regan","value":20.27,"payment":null,"units":10.0,"date":"28/01/2026","arpa":20.27,"package":null,"comms":20.27},{"customer":"Jasbir Punia","value":33.97,"payment":null,"units":15.0,"date":"27/01/2026","arpa":33.97,"package":null,"comms":33.97},{"customer":"Mr JASBIR singh","value":46.13,"payment":null,"units":26.0,"date":"26/01/2026","arpa":46.13,"package":null,"comms":46.13},{"customer":"John Burgess","value":37.33,"payment":null,"units":28.0,"date":"23/01/2026","arpa":37.33,"package":null,"comms":37.33},{"customer":"Luke Clarke","value":39.97,"payment":null,"units":15.0,"date":"20/01/2026","arpa":39.97,"package":null,"comms":39.97},{"customer":"Sam cope","value":35.97,"payment":null,"units":15.0,"date":"20/01/2026","arpa":35.97,"package":null,"comms":35.97},{"customer":"Debbi Evans","value":46.18,"payment":null,"units":29.0,"date":"13/01/2026","arpa":46.18,"package":null,"comms":46.18},{"customer":"Julie Lowe","value":37.18,"payment":null,"units":20.0,"date":"13/01/2026","arpa":37.18,"package":null,"comms":37.18},{"customer":"Bhavin Hirani","value":34.97,"payment":null,"units":10.0,"date":"2026-08-01","arpa":34.97,"package":null,"comms":34.97},{"customer":"Robert Day","value":39.97,"payment":null,"units":15.0,"date":"2026-08-01","arpa":39.97,"package":null,"comms":39.97},{"customer":"Jacqueline Ward","value":20.98,"payment":null,"units":10.0,"date":"2026-06-01","arpa":20.98,"package":"\u00a329.97","comms":20.98},{"customer":"Richard Stanton","value":33.73,"payment":null,"units":15.0,"date":"2026-06-01","arpa":33.73,"package":null,"comms":null},{"customer":"Bosworth Property Ltd","value":8.79,"payment":null,"units":4.0,"date":"2026-06-01","arpa":8.79,"package":null,"comms":8.79},{"customer":"Graham Clark","value":56.97,"payment":null,"units":23.0,"date":"2026-06-01","arpa":56.97,"package":null,"comms":56.97},{"customer":"Anna Sykes","value":39.97,"payment":null,"units":15.0,"date":"2026-06-01","arpa":39.97,"package":null,"comms":null},{"customer":"Ray Brock","value":23.98,"payment":null,"units":10.0,"date":"2026-06-01","arpa":23.98,"package":null,"comms":null},{"customer":"Robert Manning","value":67.47,"payment":null,"units":30.0,"date":"2026-03-01","arpa":67.47,"package":null,"comms":67.47},{"customer":"Naveed Iqbal","value":39.97,"payment":null,"units":null,"date":null,"arpa":39.97,"package":null,"comms":null},{"customer":"James Mclaggan","value":45.98,"payment":null,"units":35.0,"date":null,"arpa":45.98,"package":null,"comms":45.98}],"demos":52},"Feb 2026":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"James King","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":31.97,"package":null,"comms":31.97},{"customer":"Fiontinna","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":21.58,"package":null,"comms":21.58},{"customer":"Wasim Khan","value":49.47,"payment":null,"units":18.0,"date":null,"arpa":49.47,"package":null,"comms":49.47},{"customer":"Richard Carwlowe","value":322.47,"payment":null,"units":200.0,"date":null,"arpa":322.47,"package":null,"comms":322.47},{"customer":"Shakeel","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":44.97},{"customer":"Pritpal","value":52.97,"payment":null,"units":25.0,"date":null,"arpa":39.73,"package":null,"comms":39.73},{"customer":"Jon Hastings","value":39.97,"payment":null,"units":20.0,"date":null,"arpa":29.98,"package":null,"comms":null},{"customer":"Martin Young","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":23.98,"package":null,"comms":23.98},{"customer":"James Webb","value":47.57,"payment":null,"units":26.0,"date":null,"arpa":47.57,"package":null,"comms":null},{"customer":"Philip Nowell","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":23.98,"package":null,"comms":23.98},{"customer":"Bina Halai","value":36.22,"payment":null,"units":10.0,"date":null,"arpa":36.22,"package":null,"comms":36.22},{"customer":"Ankit Patel","value":41.27,"payment":null,"units":16.0,"date":null,"arpa":33.02,"package":null,"comms":null},{"customer":"Chandra Patel","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":31.98,"package":null,"comms":31.98},{"customer":"Laura Charnock","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Adam Deakin","value":49.47,"payment":null,"units":18.0,"date":null,"arpa":49.47,"package":null,"comms":49.47},{"customer":"Gary Downes","value":89.97,"payment":null,"units":45.0,"date":null,"arpa":89.97,"package":null,"comms":89.97},{"customer":"Justin Cullen","value":51.22,"payment":null,"units":23.0,"date":null,"arpa":51.22,"package":null,"comms":51.22},{"customer":"Tom Pask","value":82.47,"payment":null,"units":40.0,"date":null,"arpa":61.85,"package":null,"comms":61.85},{"customer":"Etra Investment","value":59.97,"payment":null,"units":25.0,"date":null,"arpa":44.98,"package":null,"comms":44.98},{"customer":"Loannis","value":34.97,"payment":null,"units":10.0,"date":null,"arpa":34.97,"package":null,"comms":34.97},{"customer":"Nico","value":46.47,"payment":null,"units":20.0,"date":null,"arpa":39.15,"package":null,"comms":39.15},{"customer":"Luke Paschalli","value":111.47,"payment":null,"units":70.0,"date":null,"arpa":89.18,"package":null,"comms":89.18},{"customer":"Shana Kenedy","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Olalekan Wahab Sanni-Akeula","value":8.79,"payment":null,"units":4.0,"date":null,"arpa":8.79,"package":null,"comms":8.79},{"customer":"Zoe Andrews","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":29.97,"package":null,"comms":29.97},{"customer":"Steve Newland","value":40.97,"payment":null,"units":20.0,"date":null,"arpa":32.78,"package":null,"comms":32.78},{"customer":"Donald Bailey","value":99.97,"payment":null,"units":25.0,"date":null,"arpa":99.97,"package":null,"comms":99.97},{"customer":"Sylvia Morgan","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":29.97,"package":null,"comms":29.97},{"customer":"Paul Cashmore","value":38.77,"payment":null,"units":18.0,"date":null,"arpa":38.77,"package":null,"comms":38.77},{"customer":"Katie houghton","value":34.97,"payment":null,"units":10.0,"date":null,"arpa":34.97,"package":null,"comms":null},{"customer":"Rick Garrison","value":100.0,"payment":null,"units":70.0,"date":null,"arpa":100.0,"package":null,"comms":100.0},{"customer":"Meera Shaunak","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":44.97},{"customer":"Ashiq Farooq","value":53.47,"payment":null,"units":21.0,"date":null,"arpa":53.47,"package":null,"comms":53.47},{"customer":"Imran Ali","value":404.47,"payment":null,"units":238.0,"date":null,"arpa":404.47,"package":null,"comms":404.47},{"customer":"Ramesh Shignidia","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":44.97},{"customer":"Kathleen Bailey","value":34.97,"payment":null,"units":10.0,"date":null,"arpa":34.97,"package":null,"comms":34.97}],"demos":60},"Mar 2026":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"Mark","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":null},{"customer":"Easy rooms","value":292.47,"payment":null,"units":180.0,"date":null,"arpa":292.47,"package":null,"comms":292.47},{"customer":"David Frieslander","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":13.99,"package":null,"comms":15.0},{"customer":"mr P maisuria","value":42.57,"payment":null,"units":17.0,"date":null,"arpa":34.06,"package":null,"comms":34.06},{"customer":"Nigel","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Stephen","value":381.72,"payment":null,"units":186.0,"date":null,"arpa":381.72,"package":null,"comms":381.72},{"customer":"Chris","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Katy","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":null},{"customer":"Stephen","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":29.97,"package":null,"comms":29.97},{"customer":"Steve","value":39.97,"payment":null,"units":14.0,"date":null,"arpa":29.21,"package":null,"comms":25.0},{"customer":"Manisha","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":31.98,"package":null,"comms":25.0},{"customer":"Fiona","value":40.97,"payment":null,"units":20.0,"date":null,"arpa":30.73,"package":null,"comms":25.0},{"customer":"Amanda","value":97.47,"payment":null,"units":50.0,"date":null,"arpa":97.47,"package":null,"comms":97.47},{"customer":"Rosie Willimas","value":8.79,"payment":null,"units":4.0,"date":null,"arpa":8.79,"package":null,"comms":null},{"customer":"Jon","value":71.17,"payment":null,"units":39.0,"date":null,"arpa":42.4,"package":null,"comms":25.0},{"customer":"Helen","value":89.97,"payment":null,"units":45.0,"date":null,"arpa":89.97,"package":null,"comms":null},{"customer":"Audra","value":8.79,"payment":null,"units":4.0,"date":null,"arpa":8.79,"package":null,"comms":8.79},{"customer":"Cherwell","value":172.47,"payment":null,"units":100.0,"date":null,"arpa":129.35,"package":null,"comms":129.35},{"customer":"Satpal","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":22.48,"package":null,"comms":22.48},{"customer":"Muna","value":34.97,"payment":null,"units":10.0,"date":null,"arpa":17.98,"package":null,"comms":15.0},{"customer":"Allen Henegahan","value":73.77,"payment":null,"units":41.0,"date":null,"arpa":55.33,"package":null,"comms":15.0},{"customer":"Mary Webb","value":34.97,"payment":null,"units":10.0,"date":null,"arpa":10.49,"package":null,"comms":15.0},{"customer":"Jasu","value":47.97,"payment":null,"units":17.0,"date":null,"arpa":47.97,"package":null,"comms":47.97},{"customer":"Imran","value":111.47,"payment":null,"units":70.0,"date":null,"arpa":111.47,"package":null,"comms":111.47},{"customer":"Dianne","value":53.97,"payment":null,"units":21.0,"date":null,"arpa":53.97,"package":null,"comms":53.97},{"customer":"Kunal Patel","value":34.97,"payment":null,"units":10.0,"date":null,"arpa":34.97,"package":null,"comms":34.97},{"customer":"Yousef Shahib","value":97.47,"payment":null,"units":50.0,"date":null,"arpa":97.47,"package":null,"comms":null},{"customer":"Oli Dixon","value":163.47,"payment":null,"units":110.0,"date":null,"arpa":106.26,"package":null,"comms":null},{"customer":"Conor","value":112.47,"payment":null,"units":60.0,"date":null,"arpa":112.47,"package":null,"comms":null},{"customer":"Paresh","value":47.97,"payment":null,"units":17.0,"date":null,"arpa":47.97,"package":null,"comms":47.97},{"customer":"Fawzia Zeb","value":59.47,"payment":null,"units":30.0,"date":null,"arpa":59.47,"package":null,"comms":59.47},{"customer":"Thomas","value":83.72,"payment":null,"units":49.0,"date":null,"arpa":83.72,"package":null,"comms":83.72},{"customer":"Selena","value":50.37,"payment":null,"units":23.0,"date":null,"arpa":50.37,"package":null,"comms":50.37},{"customer":"Hattie","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":44.97},{"customer":"Graham Simmons","value":34.97,"payment":null,"units":10.0,"date":null,"arpa":34.97,"package":null,"comms":34.97},{"customer":"Phil Thomlinson","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":null},{"customer":"Jon Jenvey","value":8.79,"payment":null,"units":4.0,"date":null,"arpa":8.79,"package":null,"comms":8.79},{"customer":"Tanya Barrett","value":39.97,"payment":null,"units":null,"date":null,"arpa":39.97,"package":null,"comms":39.97}],"demos":36},"Apr 2026":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[{"customer":"Yogesh","value":47.47,"payment":null,"units":20.0,"date":null,"arpa":47.47,"package":null,"comms":15.0},{"customer":"Andrew","value":136.47,"payment":null,"units":76.0,"date":null,"arpa":136.47,"package":null,"comms":15.0},{"customer":"Adam","value":141.37,"payment":null,"units":93.0,"date":null,"arpa":141.37,"package":null,"comms":15.0},{"customer":"us4","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":44.97},{"customer":"Hekuran","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Donatas","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Chris","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":31.98,"package":null,"comms":31.98},{"customer":"Denise","value":78.97,"payment":null,"units":45.0,"date":null,"arpa":78.97,"package":null,"comms":78.97},{"customer":"Amy","value":302.38,"payment":null,"units":275.0,"date":null,"arpa":302.38,"package":null,"comms":302.38},{"customer":"Janet","value":35.47,"payment":null,"units":15.0,"date":null,"arpa":35.47,"package":null,"comms":35.47},{"customer":"Hayley","value":33.27,"payment":null,"units":13.0,"date":null,"arpa":33.27,"package":null,"comms":33.27},{"customer":"Nigel Hemmings","value":44.97,"payment":null,"units":16.0,"date":null,"arpa":44.97,"package":null,"comms":44.97},{"customer":"Brian Stevenson","value":42.57,"payment":null,"units":17.0,"date":null,"arpa":34.06,"package":null,"comms":34.06},{"customer":"Katy","value":52.47,"payment":null,"units":20.0,"date":null,"arpa":52.47,"package":null,"comms":52.47},{"customer":"Kam","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Anastasis","value":51.22,"payment":null,"units":23.0,"date":null,"arpa":51.22,"package":null,"comms":51.22},{"customer":"Jack Taub","value":7.99,"payment":null,"units":4.0,"date":null,"arpa":7.99,"package":null,"comms":7.99},{"customer":"Chiara Russo","value":59.97,"payment":null,"units":30.0,"date":null,"arpa":59.97,"package":null,"comms":59.97},{"customer":"Stephen Locker","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":44.97},{"customer":"Gavin Watters","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Nick Trainer","value":7.99,"payment":null,"units":4.0,"date":null,"arpa":7.99,"package":null,"comms":7.99},{"customer":"Kasiar Raja","value":59.97,"payment":null,"units":25.0,"date":null,"arpa":59.97,"package":null,"comms":null},{"customer":"Kelly Harvey","value":67.47,"payment":null,"units":30.0,"date":null,"arpa":41.63,"package":null,"comms":15.0},{"customer":"John Coombes","value":8.79,"payment":null,"units":4.0,"date":null,"arpa":8.79,"package":null,"comms":8.79},{"customer":"Samuel Chick","value":85.47,"payment":null,"units":42.0,"date":null,"arpa":72.65,"package":null,"comms":25.0},{"customer":"Bilat Shaista","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":null},{"customer":"Steve Lawrence","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":29.97,"package":null,"comms":25.0},{"customer":"Bobby Shamim","value":122.47,"payment":null,"units":80.0,"date":null,"arpa":122.47,"package":null,"comms":122.47},{"customer":"Paul Singh","value":44.97,"payment":null,"units":15.0,"date":null,"arpa":44.97,"package":null,"comms":44.97},{"customer":"Thylat Ali","value":29.97,"payment":null,"units":10.0,"date":null,"arpa":29.97,"package":null,"comms":15.0},{"customer":"Bennedict Hall","value":39.97,"payment":null,"units":15.0,"date":null,"arpa":39.97,"package":null,"comms":39.97},{"customer":"Luke clarke","value":379.04,"payment":null,"units":343.0,"date":null,"arpa":379.04,"package":null,"comms":189.52},{"customer":"Alex Wahl","value":37.47,"payment":null,"units":12.0,"date":null,"arpa":16.09,"package":null,"comms":15.0},{"customer":"Hannah Barnet","value":97.47,"payment":null,"units":50.0,"date":null,"arpa":97.47,"package":null,"comms":97.47},{"customer":"Miranda Lam","value":84.97,"payment":null,"units":25.0,"date":null,"arpa":84.97,"package":null,"comms":25.0},{"customer":"Gerald Dunabr","value":42.57,"payment":null,"units":17.0,"date":null,"arpa":42.57,"package":null,"comms":42.57},{"customer":"Martin Lambdon","value":39.97,"payment":null,"units":14.0,"date":null,"arpa":25.98,"package":null,"comms":25.98},{"customer":"Cindy Crossman","value":58.17,"payment":null,"units":29.0,"date":null,"arpa":58.17,"package":null,"comms":58.17}],"demos":52},"May 2026":{"targets":{"demo_target":60,"deal_target":25,"revenue_target":1388.75},"deals":[],"demos":52}};
+const STORAGE_KEY = 'sales_tracker_v1';
+
+const PRICING = {
+  Starter:    { Monthly: { base: 19.97, included: 4,  perExtra: 1.00 }, Annual: { base: 16.97, included: 4,  perExtra: 0.90 } },
+  Standard:   { Monthly: { base: 34.97, included: 10, perExtra: 1.25 }, Annual: { base: 29.97, included: 10, perExtra: 1.10 } },
+  Premium:    { Monthly: { base: 44.97, included: 15, perExtra: 1.50 }, Annual: { base: 39.97, included: 15, perExtra: 1.30 } },
+  Enterprise: { Monthly: { base: 99.97, included: 25, perExtra: 1.75 }, Annual: { base: 84.97, included: 25, perExtra: 1.50 } },
+};
+const COLORS = ['#00A66A','#3F7CFF','#E89B2A','#B65CCB','#1FB6C1','#E15265','#6E7AAB','#7DBA52'];
+
+const MONTHS_S = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function monthKey(name){ const [m,y]=name.split(' '); return parseInt(y)*12 + MONTHS_S.indexOf(m); }
+function sortMonths(arr){ return arr.sort((a,b)=>monthKey(a)-monthKey(b)); }
+function currentMonthName(){ const d=new Date(); return MONTHS_S[d.getMonth()]+' '+d.getFullYear(); }
+
+let state = { months: {}, activeMonth: null }; // populated from cloud after login
+let activeMonth = currentMonthName();
+let activeYear = parseInt(activeMonth.split(' ')[1]);
+let modalCb = null;
+let view = 'month';
+let dashRange = 6;
+
+function applyMigrations(s){
+  if(!s) s = { months: {}, activeMonth: null };
+  if(!s.months) s.months = {};
+  // Backfill demos from seed where missing (safe to re-run)
+  Object.keys(SEED).forEach(m=>{
+    if(s.months[m] && (!s.months[m].demos || s.months[m].demos===0) && SEED[m].demos){
+      s.months[m].demos = SEED[m].demos;
+    }
+  });
+  return s;
+}
+
+function firstLoadCleanup(s){
+  // One-shot: drop empty non-seed months (e.g. accidental Jun 2026 from old behaviour)
+  Object.keys(s.months).forEach(m=>{
+    if(SEED[m]) return;
+    const md = s.months[m];
+    const isEmpty = (!md.deals || md.deals.length===0) && (!md.demos || md.demos===0);
+    if(isEmpty) delete s.months[m];
+  });
+  return s;
+}
+
+async function loadFromCloud(){
+  setSyncStatus('saving','Loading…');
+  const { data, error } = await supa.from('app_state').select('data').eq('id', ROW_ID).maybeSingle();
+  if(error){ console.error(error); setSyncStatus('error','Load failed'); return; }
+  if(!data){
+    // Cloud row doesn't exist yet — seed it from existing localStorage if present, else SEED
+    let initial = null;
+    const localRaw = localStorage.getItem(STORAGE_KEY);
+    if(localRaw){
+      try {
+        const parsed = JSON.parse(localRaw);
+        if(parsed && parsed.months && Object.keys(parsed.months).length) initial = parsed;
+      } catch {}
+    }
+    if(!initial) initial = { months: JSON.parse(JSON.stringify(SEED)) };
+    state = applyMigrations(firstLoadCleanup(initial));
+    cloudReady = true;
+    await pushToCloud(true);
+  } else {
+    state = applyMigrations(data.data || {});
+    cloudReady = true;
+  }
+  setSyncStatus('saved','Synced');
+}
+
+function save(){
+  state.activeMonth = activeMonth;
+  if(!cloudReady) return;
+  setSyncStatus('saving','Saving…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>pushToCloud(false), 400);
+}
+
+async function pushToCloud(initial){
+  const myWriteId = ++writeId;
+  const { error } = await supa.from('app_state').upsert({
+    id: ROW_ID,
+    data: state,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'id' });
+  if(error){ console.error(error); setSyncStatus('error','Save failed: '+error.message); return; }
+  // If nothing newer happened locally, we're saved
+  if(myWriteId === writeId) setSyncStatus('saved','Synced');
+}
+
+function subscribeToCloud(){
+  supa.channel('app_state_main')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'app_state', filter: 'id=eq.'+ROW_ID }, payload=>{
+      const incoming = payload.new && payload.new.data;
+      if(!incoming) return;
+      // Only re-render if the change actually differs from what we have
+      if(JSON.stringify(incoming) === JSON.stringify(state)) return;
+      state = applyMigrations(incoming);
+      // Keep the user's current view if possible
+      if(!state.months[activeMonth]) activeMonth = pickDefaultMonth();
+      render();
+      setSyncStatus('saved','Synced from another device');
+    })
+    .subscribe();
+}
+
+function setSyncStatus(kind, label){
+  const p = document.getElementById('syncPill');
+  if(!p) return;
+  p.className = 'sync-pill ' + kind;
+  const icons = { saving:'⏳', saved:'✓', error:'⚠', idle:'•' };
+  p.textContent = (icons[kind]||'•') + ' ' + label;
+}
+function pickDefaultMonth(){
+  // Always start on the most recent month with data
+  const list = sortMonths(Object.keys(state.months));
+  if(list.length) return list[list.length-1];
+  return currentMonthName();
+}
+
+function ensureMonth(m){
+  if(!state.months[m]) state.months[m] = { targets:{demo_target:60,deal_target:25,revenue_target:1388.75}, deals:[], demos:0 };
+}
+
+function fmtMoney(v){ if(v===null||v===undefined||isNaN(v)) return '—'; return '£'+Number(v).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtMoneyShort(v){ if(v===null||v===undefined||isNaN(v)) return '—'; const n=Number(v); if(Math.abs(n)>=1000) return '£'+(n/1000).toFixed(1)+'k'; return '£'+n.toFixed(0); }
+function fmtNum(v){ if(v===null||v===undefined||isNaN(v)) return '—'; return Number(v).toLocaleString('en-GB'); }
+function fmtDate(s){
+  if(!s) return '';
+  // Already DD/MM/YYYY → leave it
+  let m = String(s).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if(m) return s;
+  // ISO YYYY-MM-DD → DD/MM/YYYY
+  m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return `${m[3]}/${m[2]}/${m[1]}`;
+  return s;
+}
+function pct(actual, target){ if(!target) return 0; return Math.round((actual/target)*100); }
+function esc(s){ if(s===null||s===undefined) return ''; return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function computePrice(pkg, payment, tenancies, discountType, discountValue){
+  if(!pkg || !payment || !PRICING[pkg] || !PRICING[pkg][payment]) return null;
+  const p = PRICING[pkg][payment];
+  const t = Math.max(0, Number(tenancies)||0);
+  const extra = Math.max(0, t - p.included);
+  const list = +(p.base + extra * p.perExtra).toFixed(2);
+  let final = list;
+  const dv = Number(discountValue)||0;
+  if(discountType==='pct')      final = +(list * (1 - dv/100)).toFixed(2);
+  else if(discountType==='fixed') final = +(list - dv).toFixed(2);
+  else if(discountType==='override') final = +dv.toFixed(2);
+  if(final < 0) final = 0;
+  return { base: p.base, included: p.included, perExtra: p.perExtra, extra, list, final };
+}
+
+function legacyComms(legacy){
+  if(legacy==='solo') return 25;
+  if(legacy==='split') return 15;
+  return null;
+}
+
+let activePreset = 'none';
+const PRESETS = {
+  '10':     { type:'pct',    value:10, label:'10% off',  short:'10% off' },
+  '15':     { type:'pct',    value:15, label:'15% off',  short:'15% off' },
+  '20':     { type:'pct',    value:20, label:'20% off',  short:'20% off' },
+  '25':     { type:'pct',    value:25, label:'25% off',  short:'25% off' },
+  '12for9': { type:'pct',    value:25, label:'12 months for the price of 9', short:'12-for-9', annualOnly:true },
+};
+
+function applyPreset(name){
+  activePreset = name;
+  document.querySelectorAll('#presetChips .chip').forEach(b=>b.classList.toggle('active', b.textContent.trim().split(' ')[0] === presetButtonLabel(name)));
+  // Easier: re-tag by data attr
+  document.querySelectorAll('#presetChips .chip').forEach(b=>b.classList.remove('active'));
+  const labelMap = {'none':'None','10':'10%','15':'15%','20':'20%','25':'25%','12for9':'12','custom':'Custom'};
+  document.querySelectorAll('#presetChips .chip').forEach(b=>{
+    if(b.textContent.trim().startsWith(labelMap[name])) b.classList.add('active');
+  });
+  const f = document.getElementById('dealForm');
+  const fields = document.getElementById('discountFields');
+  if(name==='none'){
+    f.discount_type.value=''; f.discount_value.value=''; f.discount_months.value='';
+    fields.style.display='none';
+  } else if(name==='custom'){
+    fields.style.display='grid';
+  } else {
+    const p = PRESETS[name];
+    f.discount_type.value = p.type;
+    f.discount_value.value = p.value;
+    if(p.annualOnly){
+      f.payment.value = 'Annual';
+      f.discount_months.value = '12';
+    }
+    fields.style.display='grid';
+  }
+  recalcPreview();
+}
+
+function presetButtonLabel(name){
+  return ({'none':'None','10':'10%','15':'15%','20':'20%','25':'25%','12for9':'12','custom':'Custom'})[name] || '';
+}
+
+function recalcPreview(){
+  const f = document.getElementById('dealForm');
+  const pkg = f.package.value, pay = f.payment.value;
+  const ten = f.units.value, dt = f.discount_type.value, dv = f.discount_value.value;
+  const dmonths = f.discount_months ? f.discount_months.value : '';
+  const legacy = (f.querySelector('input[name="legacy"]:checked')||{}).value || '';
+  const wrap = document.getElementById('pricePreview');
+  const r = computePrice(pkg, pay, ten, dt, dv);
+  if(!r){ wrap.classList.remove('show'); return; }
+  wrap.classList.add('show');
+  const t = Math.max(0, Number(ten)||0);
+  const legComms = legacyComms(legacy);
+  const is12for9 = activePreset === '12for9';
+
+  let lines = `
+    <div class="lines">
+      <div class="line"><span>${pkg} ${pay} base (${r.included} included)</span><span>${fmtMoney(r.base)} / mo</span></div>
+      <div class="line"><span>+ ${r.extra} extra tenancies × ${fmtMoney(r.perExtra)}</span><span>${fmtMoney(r.extra * r.perExtra)} / mo</span></div>
+      <div class="line"><span><strong>Value</strong> (list, before discount)</span><span><strong>${fmtMoney(r.list)} / mo</strong></span></div>`;
+  if(r.final !== r.list){
+    const off = +(r.list - r.final).toFixed(2);
+    let dlabel = '';
+    if(is12for9) dlabel = `12 months for the price of 9 (≈ 25% off, 12 mo)`;
+    else if(dt==='pct') dlabel = `Discount (${dv||0}%${dmonths?` for ${dmonths} mo`:''})`;
+    else if(dt==='fixed') dlabel = `Discount (£${(+dv||0).toFixed(2)} off${dmonths?` for ${dmonths} mo`:''})`;
+    else if(dt==='override') dlabel = `Manual override`;
+    lines += `<div class="line"><span>${dlabel}</span><span class="saved">−${fmtMoney(off)}</span></div>`;
+    lines += `<div class="line"><span>ARPA (${t} tenancies${dmonths?` · first ${dmonths} mo`:''})</span><span>${fmtMoney(r.final)} / mo</span></div>`;
+    if(is12for9){
+      const annualPaid = +(r.final * 12).toFixed(2);
+      const monthsPaid = +(r.list * 9).toFixed(2);
+      lines += `<div class="line" style="font-size:12px"><span>Customer pays for the year</span><span>${fmtMoney(monthsPaid)} (= 9 × ${fmtMoney(r.list)})</span></div>`;
+    }
+  } else {
+    lines += `<div class="line"><span>ARPA = Value (no discount)</span><span>${fmtMoney(r.final)} / mo</span></div>`;
+  }
+  if(legComms !== null){
+    const lbl = legacy==='split' ? 'Comms (legacy migration · split with teammate)' : 'Comms (legacy migration)';
+    lines += `<div class="line total" style="color:var(--c4)"><span>${lbl}</span><span>${fmtMoney(legComms)}</span></div>`;
+  } else {
+    lines += `<div class="line total"><span>Comms = ARPA</span><span>${fmtMoney(r.final)}</span></div>`;
+  }
+  lines += `</div>`;
+  wrap.innerHTML = lines;
+}
+
+function todayISO(){
+  const d = new Date();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${d.getFullYear()}-${m}-${dd}`;
+}
+
+function resetForm(){
+  document.getElementById('dealForm').reset();
+  document.getElementById('pricePreview').classList.remove('show');
+  applyPreset('none');
+  // Clear chip selection — every deal must explicitly pick a package & payment
+  const f = document.getElementById('dealForm');
+  f.package.value = '';
+  f.payment.value = '';
+  renderPkgChips(); renderPayChips();
+  document.getElementById('pkgChipGroup').classList.remove('missing');
+  document.getElementById('payChipGroup').classList.remove('missing');
+  // Default the date to today so it's pre-filled on every new entry
+  const dateInput = f.querySelector('input[name="date"]');
+  if(dateInput) dateInput.value = todayISO();
+}
+
+const PKGS = [
+  {name:'Starter',    monthly:19.97, annual:16.97},
+  {name:'Standard',   monthly:34.97, annual:29.97},
+  {name:'Premium',    monthly:44.97, annual:39.97},
+  {name:'Enterprise', monthly:99.97, annual:84.97},
+];
+
+function renderPkgChips(){
+  const wrap = document.getElementById('pkgChips');
+  if(!wrap) return;
+  const f = document.getElementById('dealForm');
+  const cur = f.package.value;
+  const pay = f.payment.value || 'Monthly';
+  wrap.innerHTML = PKGS.map(p=>{
+    const price = pay==='Annual' ? p.annual : p.monthly;
+    return `<button type="button" class="pkg-chip pkg-${p.name} ${cur===p.name?'active':''}" onclick="setPackage('${p.name}')">
+      <span>${p.name}</span>
+      <span class="price">£${price.toFixed(2)}/mo</span>
+    </button>`;
+  }).join('');
+}
+function renderPayChips(){
+  const wrap = document.getElementById('payChips');
+  if(!wrap) return;
+  const f = document.getElementById('dealForm');
+  const cur = f.payment.value;
+  wrap.innerHTML = ['Monthly','Annual'].map(p=>
+    `<button type="button" class="pay-chip ${cur===p?'active':''}" onclick="setPayment('${p}')">${p}${p==='Annual'?' <span style="opacity:.7;font-weight:500;font-size:11px">save ~15%</span>':''}</button>`
+  ).join('');
+}
+function setPackage(p){
+  const f = document.getElementById('dealForm');
+  f.package.value = p;
+  document.getElementById('pkgChipGroup').classList.remove('missing');
+  // Auto-fill tenancies with the package's included count (still editable).
+  const pay = f.payment.value || 'Monthly';
+  const included = PRICING[p] && PRICING[p][pay] ? PRICING[p][pay].included : null;
+  if(included !== null) f.units.value = included;
+  renderPkgChips();
+  recalcPreview();
+}
+function setPayment(p){
+  const f = document.getElementById('dealForm');
+  f.payment.value = p;
+  document.getElementById('payChipGroup').classList.remove('missing');
+  renderPkgChips(); renderPayChips();
+  recalcPreview();
+}
+
+function setView(v){
+  view = v;
+  document.getElementById('viewMonth').classList.toggle('active', v==='month');
+  document.getElementById('viewDash').classList.toggle('active', v==='dash');
+  document.getElementById('monthView').style.display = v==='month' ? 'block' : 'none';
+  document.getElementById('dashView').style.display = v==='dash' ? 'block' : 'none';
+  if(v==='dash') renderDashboard();
+}
+
+function render(){
+  renderMonthPicker();
+  const exists = !!state.months[activeMonth];
+  // Hide stats / form / table when the month doesn't exist; show a Create prompt instead.
+  document.getElementById('summary').style.display = exists ? '' : 'none';
+  document.querySelector('.add-form').style.display = exists ? '' : 'none';
+  document.querySelector('.section-title:not(.always-show)').style.display = exists ? '' : 'none';
+  const dealsWrap = document.getElementById('dealsTable');
+  if(!exists){
+    dealsWrap.innerHTML = `
+      <div class="empty" style="padding:60px 24px">
+        <div style="font-size:32px;margin-bottom:14px;opacity:.5">📅</div>
+        <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px">${activeMonth} hasn't been created yet</div>
+        <div style="margin-bottom:18px">No deals, demos or targets are tracked for this month.</div>
+        <button class="primary" onclick="createMonthHere()">+ Create ${activeMonth}</button>
+      </div>`;
+  } else {
+    renderSummary();
+    renderDeals();
+  }
+  save();
+}
+
+function openTargetsModal(){
+  renderTargets();
+  document.getElementById('targetsTitle').textContent = `Monthly targets · ${activeMonth}`;
+  document.getElementById('targetsModal').classList.add('open');
+}
+function closeTargetsModal(){
+  document.getElementById('targetsModal').classList.remove('open');
+}
+document.getElementById('targetsModal').addEventListener('click', e=>{ if(e.target.id==='targetsModal') closeTargetsModal(); });
+
+function renderMonthPicker(){
+  const wrap = document.getElementById('monthPicker');
+  const today = new Date();
+  const todayMonth = MONTHS_S[today.getMonth()] + ' ' + today.getFullYear();
+
+  // Years that have data, plus the active year
+  const years = Array.from(new Set(Object.keys(state.months).map(m=>parseInt(m.split(' ')[1])))).sort((a,b)=>a-b);
+  if(!years.includes(activeYear)) years.push(activeYear);
+  years.sort((a,b)=>a-b);
+
+  const yIdx = years.indexOf(activeYear);
+  const md = state.months[activeMonth];
+  const dealsCount = md ? md.deals.length : 0;
+
+  const t = md ? md.targets : {};
+  const demos = md ? (Number(md.demos)||0) : 0;
+  const revenue = md ? md.deals.reduce((s,d)=>s+(Number(d.value)||0),0) : 0;
+  let html = `
+    <div class="mp-row">
+      <div class="mp-current">
+        <div class="lbl">Viewing</div>
+        <div class="val">${activeMonth} <span style="color:var(--muted);font-weight:500;font-size:14px">· ${dealsCount} deal${dealsCount===1?'':'s'}</span></div>
+      </div>
+      <div class="mp-spacer"></div>
+      <button class="targets-pill" onclick="openTargetsModal()" title="Edit monthly targets">
+        <span class="tp-icon">⚙</span>
+        <span class="tp-label">Targets</span>
+        <span class="tp-meta">D ${demos}/${fmtNum(t.demo_target||0)} · ${dealsCount}/${fmtNum(t.deal_target||0)} · ${fmtMoneyShort(revenue)}/${fmtMoneyShort(t.revenue_target||0)}</span>
+      </button>
+      <button class="yr-step" ${yIdx<=0?'disabled':''} onclick="stepYear(-1)" title="Previous year">‹</button>
+      <div class="year-tabs">
+        ${years.map(y=>`<button class="${y===activeYear?'active':''}" onclick="setYear(${y})">${y}</button>`).join('')}
+      </div>
+      <button class="yr-step" ${yIdx>=years.length-1?'disabled':''} onclick="stepYear(1)" title="Next year">›</button>
+      <button class="ghost" onclick="goLatest()" title="Jump to most recent">Latest</button>
+    </div>
+    <div class="month-chips">
+      ${MONTHS_S.map((mm,i)=>{
+        const key = mm + ' ' + activeYear;
+        const exists = !!state.months[key];
+        const count = exists ? state.months[key].deals.length : 0;
+        const cls = [
+          'month-chip',
+          key===activeMonth ? 'active' : '',
+          exists ? 'has-data' : 'disabled',
+          key===todayMonth ? 'today' : '',
+        ].filter(Boolean).join(' ');
+        const sub = exists ? (count + ' deal' + (count===1?'':'s')) : 'add';
+        return `<button class="${cls}" onclick="selectMonth('${key}')" title="${key}">
+          <span class="nm">${mm}</span>
+          <span class="ct">${sub}</span>
+        </button>`;
+      }).join('')}
+    </div>
+  `;
+  wrap.innerHTML = html;
+}
+
+function selectMonth(name){
+  // Do NOT auto-create — just navigate. Empty months render a Create prompt.
+  activeMonth = name;
+  activeYear = parseInt(name.split(' ')[1]);
+  render();
+}
+function createMonthHere(){
+  ensureMonth(activeMonth);
+  save();
+  render();
+  toast(`${activeMonth} created`);
+}
+function deleteMonth(name){
+  if(!state.months[name]){ return; }
+  if(!confirm(`Delete ${name}? All deals (${state.months[name].deals.length}) and targets for this month will be removed.`)) return;
+  delete state.months[name];
+  // Pick the most recent remaining month, or current calendar month
+  activeMonth = pickDefaultMonth();
+  activeYear = parseInt(activeMonth.split(' ')[1]);
+  save(); render();
+  toast(`${name} deleted`);
+}
+function setYear(y){ activeYear = y; renderMonthPicker(); }
+function stepYear(dir){
+  const years = Array.from(new Set(Object.keys(state.months).map(m=>parseInt(m.split(' ')[1])))).sort((a,b)=>a-b);
+  const i = years.indexOf(activeYear);
+  const next = years[i + dir];
+  if(next !== undefined){ activeYear = next; renderMonthPicker(); }
+}
+function goLatest(){ activeMonth = pickDefaultMonth(); activeYear = parseInt(activeMonth.split(' ')[1]); render(); }
+
+const ICONS = {
+  demos: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  deals: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+  rev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+  cr: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
+  legacy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>',
+};
+
+function renderSummary(){
+  const m = state.months[activeMonth];
+  const t = m.targets;
+  const dealsCount = m.deals.length;
+  const revenue = m.deals.reduce((s,d)=>s+(Number(d.value)||0),0);
+  const demos = Number(m.demos)||0;
+  const cr = demos>0 ? (dealsCount/demos*100).toFixed(0) : 0;
+  const legacyDeals = m.deals.filter(d=>d.legacy_migration);
+  const legacyComm = legacyDeals.reduce((s,d)=>s+(Number(d.comms)||0),0);
+  const stats = [
+    {key:'s-demos', icon:ICONS.demos, label:'Demos',
+     value: editingDemos ? `<span class="value-edit"><input id="demosEditInput" type="number" min="0" step="1" value="${demos}" autofocus><button class="save-btn" onclick="saveDemosEdit()">Save</button><button class="cancel-btn" onclick="cancelDemosEdit()" title="Cancel">×</button></span>`
+                        : `<span class="value editable" onclick="startDemosEdit()" title="Click to edit">${fmtNum(demos)}</span>`,
+     valueRaw: true,
+     target:`/ ${fmtNum(t.demo_target)} target`, pctVal: pct(demos,t.demo_target),
+     extra:`<div class="quick-actions">
+       <button class="quick-btn minus" onclick="bumpDemos(-1)" title="Remove a demo">−1</button>
+       <button class="quick-btn" onclick="bumpDemos(1)" title="Log a demo">+1 demo</button>
+     </div>`},
+    {key:'s-deals', icon:ICONS.deals, label:'Deals', value:fmtNum(dealsCount), target:`/ ${fmtNum(t.deal_target)} target`, pctVal: pct(dealsCount,t.deal_target)},
+    {key:'s-rev', icon:ICONS.rev, label:'Revenue', value:fmtMoney(revenue), target:`/ ${fmtMoney(t.revenue_target)} target`, pctVal: pct(revenue,t.revenue_target)},
+    {key:'s-cr', icon:ICONS.cr, label:'Conversion Rate', value:cr+'%', target:'Deals / Demos', pctVal: Math.min(parseFloat(cr),100)},
+    {key:'s-legacy', icon:ICONS.legacy, label:'Legacy Migrations', value:fmtNum(legacyDeals.length), target:`${fmtMoney(legacyComm)} commission`, pctVal: dealsCount>0 ? Math.round(legacyDeals.length/dealsCount*100) : 0, pctLabel:'Of total deals'},
+  ];
+  const wrap = document.getElementById('summary');
+  wrap.innerHTML = stats.map(s=>{
+    const cls = s.pctVal>=100?'':s.pctVal>=60?'':'warn';
+    const w = Math.min(100, s.pctVal);
+    return `
+      <div class="stat ${s.key} ${cls}">
+        <div class="stat-head">
+          <div class="label">${s.label}</div>
+          <div class="icon">${s.icon}</div>
+        </div>
+        <div class="value">${s.valueRaw ? s.value : esc(String(s.value))}</div>
+        <div class="target">${s.target}</div>
+        <div class="bar"><div style="width:${w}%"></div></div>
+        <div class="pct"><span>${s.pctLabel||'Achieved'}</span><span class="ach">${s.pctVal}%</span></div>
+        ${s.extra||''}
+      </div>`;
+  }).join('');
+}
+
+function bumpDemos(delta){
+  const m = state.months[activeMonth];
+  m.demos = Math.max(0, (Number(m.demos)||0) + delta);
+  save();
+  renderSummary();
+  renderMonthPicker();
+  toast(delta > 0 ? `Demo logged · ${m.demos} this month` : `Demo removed · ${m.demos} this month`);
+}
+
+let editingDemos = false;
+
+function startDemosEdit(){
+  editingDemos = true;
+  renderSummary();
+  // Focus + select after render
+  requestAnimationFrame(()=>{
+    const i = document.getElementById('demosEditInput');
+    if(i){
+      i.focus();
+      i.select();
+      i.addEventListener('keydown', e=>{
+        if(e.key==='Enter'){ e.preventDefault(); saveDemosEdit(); }
+        else if(e.key==='Escape'){ e.preventDefault(); cancelDemosEdit(); }
+      });
+    }
+  });
+}
+function saveDemosEdit(){
+  const i = document.getElementById('demosEditInput');
+  if(!i) return;
+  const v = Math.max(0, parseInt(i.value)||0);
+  state.months[activeMonth].demos = v;
+  editingDemos = false;
+  save();
+  renderSummary();
+  renderMonthPicker();
+  toast(`Demos set to ${v}`);
+}
+function cancelDemosEdit(){
+  editingDemos = false;
+  renderSummary();
+}
+
+function renderTargets(){
+  const m = state.months[activeMonth];
+  const t = m.targets;
+  document.getElementById('targetsRow').innerHTML = `
+    <label>Demo target<input type="number" step="1" value="${t.demo_target||0}" oninput="updateTarget('demo_target',this.value)"></label>
+    <label>Deal target<input type="number" step="1" value="${t.deal_target||0}" oninput="updateTarget('deal_target',this.value)"></label>
+    <label>Revenue target (£)<input type="number" step="0.01" value="${t.revenue_target||0}" oninput="updateTarget('revenue_target',this.value)"></label>`;
+}
+function updateTarget(k,v){ state.months[activeMonth].targets[k] = parseFloat(v)||0; save(); renderSummary(); renderMonthPicker(); }
+function updateField(k,v){ state.months[activeMonth][k] = parseFloat(v)||0; save(); renderSummary(); renderMonthPicker(); }
+
+// Default: newest date first. Persisted via state.sort
+let sortKey = (state.sort && state.sort.key) || 'date';
+let sortDir = (state.sort && state.sort.dir) || 'desc';
+
+const PKG_RANK = { Starter: 1, Standard: 2, Premium: 3, Enterprise: 4 };
+
+function dateSortKey(s){
+  // Convert various stored date formats to a sortable timestamp; nulls go to -Infinity
+  if(!s) return -Infinity;
+  let m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return new Date(+m[1], +m[2]-1, +m[3]).getTime();
+  m = String(s).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if(m) return new Date(+m[3], +m[2]-1, +m[1]).getTime();
+  return -Infinity;
+}
+
+function getSortValue(d, key){
+  switch(key){
+    case 'customer': return (d.customer||'').toLowerCase();
+    case 'value':    return Number(d.value)||-Infinity;
+    case 'payment':  return d.payment || '';
+    case 'units':    return Number(d.units)||-Infinity;
+    case 'date':     return dateSortKey(d.date);
+    case 'arpa':     return Number(d.arpa)||-Infinity;
+    case 'package':  return PKG_RANK[d.package] || 0;
+    case 'comms':    return Number(d.comms)||-Infinity;
+    default: return 0;
+  }
+}
+
+function setSort(key){
+  if(sortKey === key){
+    sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+  } else {
+    sortKey = key;
+    // Numeric & date columns default to desc (most useful), text to asc
+    sortDir = ['customer','payment','package'].includes(key) ? 'asc' : 'desc';
+  }
+  state.sort = { key: sortKey, dir: sortDir };
+  save();
+  renderDeals();
+}
+
+function renderDeals(){
+  const m = state.months[activeMonth];
+  const wrap = document.getElementById('dealsTable');
+  if(m.deals.length===0){
+    wrap.innerHTML = '<div class="empty"><div class="empty-icon">📋</div>No deals yet for ' + activeMonth + '.<br>Add one above to get started.</div>';
+    return;
+  }
+  // Sort with original index preserved for click-to-edit
+  const indexed = m.deals.map((d,i)=>({d, i}));
+  indexed.sort((a,b)=>{
+    const va = getSortValue(a.d, sortKey);
+    const vb = getSortValue(b.d, sortKey);
+    if(va === vb) return 0;
+    if(va === -Infinity) return 1;   // nulls always last
+    if(vb === -Infinity) return -1;
+    if(va < vb) return sortDir === 'asc' ? -1 : 1;
+    return sortDir === 'asc' ? 1 : -1;
+  });
+
+  let rows = '';
+  indexed.forEach(({d, i})=>{
+    let discBadge = '';
+    if(d.discount_type && d.discount_value){
+      let lbl;
+      if(d.discount_preset === '12for9') lbl = '12-for-9';
+      else if(d.discount_type==='pct') lbl = `${d.discount_value}% off`;
+      else if(d.discount_type==='fixed') lbl = `£${(+d.discount_value).toFixed(2)} off`;
+      else lbl = 'override';
+      if(d.discount_months) lbl += ` · ${d.discount_months}mo`;
+      discBadge = ` <span class="disc-badge" title="List ${fmtMoney(d.value)}">${lbl}</span>`;
+    }
+    let legBadge = '';
+    if(d.legacy_migration){
+      legBadge = d.legacy_split
+        ? ` <span class="legacy-badge split" title="Legacy migration · split with teammate (£15)">Legacy · split</span>`
+        : ` <span class="legacy-badge" title="Legacy migration (£25)">Legacy</span>`;
+    }
+    const payCls = d.payment==='Monthly'?'payment-monthly':d.payment==='Annual'?'payment-annual':'';
+    const pkgCls = d.package?`pkg-${d.package}`:'';
+    rows += `<tr class="clickable" onclick="openEditModal(${i})">
+      <td>${esc(d.customer)}${legBadge}${discBadge}</td>
+      <td class="num">${fmtMoney(d.value)}</td>
+      <td>${d.payment?`<span class="pill ${payCls}">${esc(d.payment)}</span>`:''}</td>
+      <td class="num">${fmtNum(d.units)}</td>
+      <td>${fmtDate(d.date)}</td>
+      <td class="num">${fmtMoney(d.arpa)}</td>
+      <td>${d.package?`<span class="pill ${pkgCls}">${esc(d.package)}</span>`:''}</td>
+      <td class="num">${fmtMoney(d.comms)}</td>
+      <td class="actions"><button class="icon" title="Edit" onclick="event.stopPropagation();openEditModal(${i})">›</button></td>
+    </tr>`;
+  });
+  const total = m.deals.reduce((s,d)=>s+(Number(d.value)||0),0);
+  const totalArpa = m.deals.reduce((s,d)=>s+(Number(d.arpa)||0),0);
+  const totalComms = m.deals.reduce((s,d)=>s+(Number(d.comms)||0),0);
+  rows += `<tr class="totals">
+    <td>Total (${m.deals.length})</td>
+    <td class="num">${fmtMoney(total)}</td>
+    <td></td><td></td><td></td>
+    <td class="num">${fmtMoney(totalArpa)}</td>
+    <td></td>
+    <td class="num">${fmtMoney(totalComms)}</td>
+    <td></td>
+  </tr>`;
+  const hdr = (key, label, extra='') => {
+    const active = sortKey === key;
+    const arrow = active ? (sortDir==='desc' ? '▼' : '▲') : '↕';
+    return `<th class="sortable ${active?'active':''} ${extra}" onclick="setSort('${key}')">${label}<span class="sort-arrow">${arrow}</span></th>`;
+  };
+  wrap.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr>
+      ${hdr('customer','Customer')}
+      ${hdr('value','Value','num')}
+      ${hdr('payment','Payment')}
+      ${hdr('units','Tenancies','num')}
+      ${hdr('date','Date')}
+      ${hdr('arpa','ARPA','num')}
+      ${hdr('package','Package')}
+      ${hdr('comms','Comms','num')}
+      <th></th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+function dateForInput(s){
+  if(!s) return '';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if(m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return '';
+}
+
+function addDeal(e){
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const pkg = fd.get('package') || null;
+  const payment = fd.get('payment') || null;
+  const units = fd.get('units') ? parseFloat(fd.get('units')) : null;
+  const dtype = fd.get('discount_type') || null;
+  const dval = fd.get('discount_value') ? parseFloat(fd.get('discount_value')) : null;
+  // Highlight missing chip groups
+  document.getElementById('pkgChipGroup').classList.toggle('missing', !pkg);
+  document.getElementById('payChipGroup').classList.toggle('missing', !payment);
+  if(!pkg || !payment){
+    toast(!pkg && !payment ? 'Pick a package and payment type' : (!pkg ? 'Pick a package' : 'Pick a payment type'));
+    return;
+  }
+  const r = computePrice(pkg, payment, units, dtype, dval);
+  if(!r){ toast('Enter the number of tenancies'); return; }
+  const legacy = fd.get('legacy') || '';
+  const legComms = legacyComms(legacy);
+  const comms = legComms !== null ? legComms : r.final;
+  const dmonthsRaw = fd.get('discount_months');
+  const dmonths = dmonthsRaw ? parseInt(dmonthsRaw) : null;
+  const deal = {
+    customer: fd.get('customer').trim(),
+    value: r.list, payment, units,
+    date: fd.get('date') || todayISO(),
+    arpa: r.final, package: pkg, comms,
+    discount_type: dtype || null,
+    discount_value: (dtype && dval) ? dval : null,
+    discount_preset: (activePreset && activePreset !== 'none' && activePreset !== 'custom') ? activePreset : null,
+    discount_months: dmonths,
+    legacy_migration: legacy ? true : false,
+    legacy_split: legacy === 'split',
+  };
+  state.months[activeMonth].deals.push(deal);
+  save();
+  resetForm();
+  const tag = legacy ? ` · LEGACY${legacy==='split'?' (split)':''}` : '';
+  const msg = r.final !== r.list ? `${fmtMoney(r.list)} → ${fmtMoney(r.final)}/mo${tag}` : `${fmtMoney(r.final)}/mo${tag}`;
+  toast(`Added "${deal.customer}" — ${msg}`);
+  render();
+}
+
+function deleteDeal(i){
+  const m = state.months[activeMonth];
+  if(!confirm(`Delete "${m.deals[i].customer}"?`)) return;
+  m.deals.splice(i,1); save(); render();
+}
+
+/* ===== Edit deal modal ===== */
+let editingIndex = null;
+function openEditModal(i){
+  editingIndex = i;
+  const d = state.months[activeMonth].deals[i];
+  const body = document.getElementById('editModalBody');
+  body.innerHTML = buildDealForm(d, 'edit');
+  document.getElementById('editModalTitle').textContent = `Edit deal · ${d.customer}`;
+  document.getElementById('editModal').classList.add('open');
+  // Wire chips & preview inside the modal
+  initFormBindings('edit', d);
+}
+function closeEditModal(){
+  editingIndex = null;
+  document.getElementById('editModal').classList.remove('open');
+}
+function deleteEditingDeal(){
+  if(editingIndex === null) return;
+  const d = state.months[activeMonth].deals[editingIndex];
+  if(!confirm(`Delete "${d.customer}"?`)) return;
+  state.months[activeMonth].deals.splice(editingIndex,1);
+  closeEditModal(); save(); render();
+}
+function saveEditingDeal(){
+  if(editingIndex === null) return;
+  const f = document.getElementById('editForm');
+  const fd = new FormData(f);
+  const pkg = fd.get('package'), payment = fd.get('payment');
+  const units = fd.get('units') ? parseFloat(fd.get('units')) : null;
+  const dtype = fd.get('discount_type') || null;
+  const dval = fd.get('discount_value') ? parseFloat(fd.get('discount_value')) : null;
+  const r = computePrice(pkg, payment, units, dtype, dval);
+  if(!r){ alert('Pick a package, payment and tenancies.'); return; }
+  const legacy = fd.get('legacy') || '';
+  const legComms = legacyComms(legacy);
+  const dmonthsRaw = fd.get('discount_months');
+  const dmonths = dmonthsRaw ? parseInt(dmonthsRaw) : null;
+  const updated = {
+    customer: fd.get('customer').trim(),
+    value: r.list, payment, units,
+    date: fd.get('date') || null,
+    arpa: r.final, package: pkg,
+    comms: legComms !== null ? legComms : r.final,
+    discount_type: dtype || null,
+    discount_value: (dtype && dval) ? dval : null,
+    discount_preset: window.editPreset && window.editPreset !== 'none' && window.editPreset !== 'custom' ? window.editPreset : null,
+    discount_months: dmonths,
+    legacy_migration: !!legacy,
+    legacy_split: legacy === 'split',
+  };
+  state.months[activeMonth].deals[editingIndex] = updated;
+  closeEditModal(); save(); render();
+  toast(`Updated "${updated.customer}"`);
+}
+
+function buildDealForm(d, mode){
+  // 'edit' mode generates a self-contained form to populate the modal body
+  return `
+    <form id="editForm" onsubmit="event.preventDefault();saveEditingDeal()">
+      <div class="seg-row">
+        <span class="seg-label">Deal type</span>
+        <div class="seg-toggle" id="editLegacyToggle">
+          <input type="radio" name="legacy" value="" id="eleg-no"  ${!d.legacy_migration?'checked':''} onchange="recalcEditPreview()">
+          <label for="eleg-no">New deal</label>
+          <input type="radio" name="legacy" value="solo" id="eleg-solo" ${d.legacy_migration && !d.legacy_split?'checked':''} onchange="recalcEditPreview()">
+          <label for="eleg-solo">Legacy migration <span class="seg-sub">£25 comm</span></label>
+          <input type="radio" name="legacy" value="split" id="eleg-split" ${d.legacy_split?'checked':''} onchange="recalcEditPreview()">
+          <label for="eleg-split">Legacy + teammate <span class="seg-sub">£15 comm</span></label>
+        </div>
+      </div>
+      <div class="add-form" style="padding:0;margin:0;border:none;box-shadow:none">
+        <div class="grid">
+          <label>Customer name<input name="customer" required value="${esc(d.customer||'')}"></label>
+          <label>Tenancies<input name="units" type="number" step="1" min="0" required value="${d.units??''}" oninput="recalcEditPreview()"></label>
+          <label>Date <span style="color:var(--bad)">*</span><input name="date" type="date" required value="${dateForInput(d.date)}"></label>
+        </div>
+        <div style="margin-top:14px">
+          <span class="chip-group-label">Package</span>
+          <input type="hidden" name="package" value="${d.package||'Premium'}">
+          <div class="pkg-chips" id="editPkgChips"></div>
+        </div>
+        <div style="margin-top:14px">
+          <span class="chip-group-label">Payment</span>
+          <input type="hidden" name="payment" value="${d.payment||'Monthly'}">
+          <div class="pay-chips" id="editPayChips"></div>
+        </div>
+        <div class="discount-section">
+          <div class="seg-row" style="border:none;padding:0;margin:0 0 10px">
+            <span class="seg-label">Quick discount</span>
+            <div class="chip-row" id="editPresetChips">
+              <button type="button" class="chip" onclick="applyEditPreset('none')">None</button>
+              <button type="button" class="chip" onclick="applyEditPreset('10')">10% off</button>
+              <button type="button" class="chip" onclick="applyEditPreset('15')">15% off</button>
+              <button type="button" class="chip" onclick="applyEditPreset('20')">20% off</button>
+              <button type="button" class="chip" onclick="applyEditPreset('25')">25% off</button>
+              <button type="button" class="chip preset-12for9" onclick="applyEditPreset('12for9')">12 for 9 <span class="chip-sub">Annual</span></button>
+              <button type="button" class="chip" onclick="applyEditPreset('custom')">Custom</button>
+            </div>
+          </div>
+          <div class="grid" id="editDiscountFields">
+            <label>Discount type<select name="discount_type" onchange="recalcEditPreview()">
+              <option value="" ${!d.discount_type?'selected':''}>None</option>
+              <option value="pct" ${d.discount_type==='pct'?'selected':''}>% off</option>
+              <option value="fixed" ${d.discount_type==='fixed'?'selected':''}>£ off / mo</option>
+              <option value="override" ${d.discount_type==='override'?'selected':''}>Override £/mo</option>
+            </select></label>
+            <label>Discount amount<input name="discount_value" type="number" step="0.01" min="0" value="${d.discount_value??''}" oninput="recalcEditPreview()"></label>
+            <label>Duration<select name="discount_months" onchange="recalcEditPreview()">
+              <option value="" ${!d.discount_months?'selected':''}>Indefinite</option>
+              <option value="3"  ${d.discount_months==3 ?'selected':''}>First 3 months</option>
+              <option value="6"  ${d.discount_months==6 ?'selected':''}>First 6 months</option>
+              <option value="12" ${d.discount_months==12?'selected':''}>First 12 months</option>
+            </select></label>
+          </div>
+        </div>
+        <div id="editPricePreview" class="price-preview show"></div>
+      </div>
+    </form>`;
+}
+
+function initFormBindings(mode, d){
+  // Set up the chip groups + preset state for the edit modal
+  window.editPreset = d.discount_preset || (d.discount_type ? 'custom' : 'none');
+  renderEditPkgChips();
+  renderEditPayChips();
+  highlightEditPresetChip();
+  recalcEditPreview();
+}
+
+function renderEditPkgChips(){
+  const wrap = document.getElementById('editPkgChips');
+  if(!wrap) return;
+  const f = document.getElementById('editForm');
+  const cur = f.package.value;
+  const pay = f.payment.value || 'Monthly';
+  wrap.innerHTML = PKGS.map(p=>{
+    const price = pay==='Annual' ? p.annual : p.monthly;
+    return `<button type="button" class="pkg-chip pkg-${p.name} ${cur===p.name?'active':''}" onclick="setEditPackage('${p.name}')">
+      <span>${p.name}</span><span class="price">£${price.toFixed(2)}/mo</span>
+    </button>`;
+  }).join('');
+}
+function renderEditPayChips(){
+  const wrap = document.getElementById('editPayChips');
+  if(!wrap) return;
+  const f = document.getElementById('editForm');
+  const cur = f.payment.value;
+  wrap.innerHTML = ['Monthly','Annual'].map(p=>
+    `<button type="button" class="pay-chip ${cur===p?'active':''}" onclick="setEditPayment('${p}')">${p}${p==='Annual'?' <span style="opacity:.7;font-weight:500;font-size:11px">save ~15%</span>':''}</button>`
+  ).join('');
+}
+function setEditPackage(p){
+  const f = document.getElementById('editForm');
+  f.package.value = p;
+  const pay = f.payment.value || 'Monthly';
+  const included = PRICING[p] && PRICING[p][pay] ? PRICING[p][pay].included : null;
+  if(included !== null) f.units.value = included;
+  renderEditPkgChips();
+  recalcEditPreview();
+}
+function setEditPayment(p){ document.getElementById('editForm').payment.value=p; renderEditPkgChips(); renderEditPayChips(); recalcEditPreview(); }
+
+function applyEditPreset(name){
+  window.editPreset = name;
+  const f = document.getElementById('editForm');
+  if(name==='none'){ f.discount_type.value=''; f.discount_value.value=''; f.discount_months.value=''; }
+  else if(name==='custom'){ /* leave fields */ }
+  else {
+    const p = PRESETS[name];
+    f.discount_type.value = p.type;
+    f.discount_value.value = p.value;
+    if(p.annualOnly){ f.payment.value='Annual'; f.discount_months.value='12'; renderEditPayChips(); renderEditPkgChips(); }
+  }
+  highlightEditPresetChip();
+  recalcEditPreview();
+}
+function highlightEditPresetChip(){
+  const labelMap = {'none':'None','10':'10%','15':'15%','20':'20%','25':'25%','12for9':'12','custom':'Custom'};
+  document.querySelectorAll('#editPresetChips .chip').forEach(b=>{
+    b.classList.toggle('active', b.textContent.trim().startsWith(labelMap[window.editPreset]));
+  });
+}
+
+function recalcEditPreview(){
+  const f = document.getElementById('editForm');
+  if(!f) return;
+  const pkg = f.package.value, pay = f.payment.value;
+  const ten = f.units.value, dt = f.discount_type.value, dv = f.discount_value.value;
+  const dmonths = f.discount_months ? f.discount_months.value : '';
+  const legacy = (f.querySelector('input[name="legacy"]:checked')||{}).value || '';
+  const wrap = document.getElementById('editPricePreview');
+  const r = computePrice(pkg, pay, ten, dt, dv);
+  if(!r){ wrap.classList.remove('show'); return; }
+  wrap.classList.add('show');
+  const t = Math.max(0, Number(ten)||0);
+  const legComms = legacyComms(legacy);
+  const is12for9 = window.editPreset === '12for9';
+  let lines = `<div class="lines">
+    <div class="line"><span>${pkg} ${pay} base (${r.included} included)</span><span>${fmtMoney(r.base)} / mo</span></div>
+    <div class="line"><span>+ ${r.extra} extra tenancies × ${fmtMoney(r.perExtra)}</span><span>${fmtMoney(r.extra*r.perExtra)} / mo</span></div>
+    <div class="line"><span><strong>Value</strong> (list, before discount)</span><span><strong>${fmtMoney(r.list)} / mo</strong></span></div>`;
+  if(r.final !== r.list){
+    const off = +(r.list - r.final).toFixed(2);
+    let dlabel='';
+    if(is12for9) dlabel = `12 months for the price of 9 (≈ 25% off, 12 mo)`;
+    else if(dt==='pct') dlabel = `Discount (${dv||0}%${dmonths?` for ${dmonths} mo`:''})`;
+    else if(dt==='fixed') dlabel = `Discount (£${(+dv||0).toFixed(2)} off${dmonths?` for ${dmonths} mo`:''})`;
+    else if(dt==='override') dlabel = `Manual override`;
+    lines += `<div class="line"><span>${dlabel}</span><span class="saved">−${fmtMoney(off)}</span></div>`;
+    lines += `<div class="line"><span>ARPA (${t} tenancies${dmonths?` · first ${dmonths} mo`:''})</span><span>${fmtMoney(r.final)} / mo</span></div>`;
+  } else {
+    lines += `<div class="line"><span>ARPA = Value (no discount)</span><span>${fmtMoney(r.final)} / mo</span></div>`;
+  }
+  if(legComms !== null){
+    const lbl = legacy==='split' ? 'Comms (legacy migration · split with teammate)' : 'Comms (legacy migration)';
+    lines += `<div class="line total" style="color:var(--c4)"><span>${lbl}</span><span>${fmtMoney(legComms)}</span></div>`;
+  } else {
+    lines += `<div class="line total"><span>Comms = ARPA</span><span>${fmtMoney(r.final)}</span></div>`;
+  }
+  lines += `</div>`;
+  wrap.innerHTML = lines;
+}
+
+function newMonth(){
+  openModal('New month','e.g. Jun 2026', val=>{
+    const v=val.trim(); if(!v) return;
+    if(!/^[A-Z][a-z]{2} \d{4}$/.test(v)){ alert('Format: "Mmm YYYY", e.g. Jun 2026'); return; }
+    ensureMonth(v); activeMonth = v; render();
+  });
+}
+function openModal(title, ph, cb){
+  document.getElementById('modalTitle').textContent=title;
+  const i=document.getElementById('modalInput'); i.value=''; i.placeholder=ph;
+  modalCb = cb; document.getElementById('modal').classList.add('open');
+  setTimeout(()=>i.focus(),50);
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); modalCb=null; }
+function confirmModal(){ const v=document.getElementById('modalInput').value; closeModal(); if(modalCb) modalCb(v); }
+document.getElementById('modalInput').addEventListener('keydown',e=>{ if(e.key==='Enter') confirmModal(); if(e.key==='Escape') closeModal(); });
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(state.months, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href=url; a.download = `sales-tracker-${new Date().toISOString().slice(0,10)}.json`; a.click();
+  URL.revokeObjectURL(url);
+}
+function importData(e){
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try {
+      const obj = JSON.parse(r.result);
+      if(!obj || typeof obj !== 'object') throw 'bad';
+      if(!confirm('Replace all current data with the imported file?')) return;
+      state.months = obj; activeMonth = pickDefaultMonth(); render();
+      toast('Imported.');
+    } catch(err){ alert('Could not import: '+err); }
+  };
+  r.readAsText(f); e.target.value='';
+}
+function exportCSV(){
+  const rows = [['Month','Customer','Value','Payment','Tenancies','Date','ARPA','Package','Comms','Discount Type','Discount Value']];
+  sortMonths(Object.keys(state.months)).forEach(m=>{
+    state.months[m].deals.forEach(d=>{
+      rows.push([m, d.customer, d.value??'', d.payment||'', d.units??'', d.date||'', d.arpa??'', d.package||'', d.comms??'', d.discount_type||'', d.discount_value??'']);
+    });
+  });
+  const csv = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href=url; a.download=`sales-deals-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1900);
+}
+
+/* ====================== DASHBOARD ====================== */
+
+function setRange(r){
+  dashRange = r;
+  document.querySelectorAll('#rangeSelect button').forEach(b=>b.classList.toggle('active', String(b.dataset.r)===String(r)));
+  renderDashboard();
+}
+
+function getRangeMonths(){
+  const all = sortMonths(Object.keys(state.months));
+  if(dashRange==='all') return all;
+  return all.slice(-Number(dashRange));
+}
+
+function renderDashboard(){
+  const months = getRangeMonths();
+  const data = months.map(m=>{
+    const md = state.months[m];
+    const deals = md.deals.length;
+    const revenue = md.deals.reduce((s,d)=>s+(Number(d.value)||0),0);
+    // ARPA falls back to value when not explicitly set (no-discount case)
+    const arpa = md.deals.reduce((s,d)=>s+(Number(d.arpa) || Number(d.value) || 0),0);
+    const demos = Number(md.demos)||0;
+    const tenancies = md.deals.reduce((s,d)=>s+(Number(d.units)||0),0);
+    return { name:m, deals, revenue, arpa, demos, tenancies,
+             arpu: deals>0 ? arpa/deals : 0,
+             cr: demos>0 ? deals/demos*100 : 0,
+             targets: md.targets, dealsList: md.deals };
+  });
+
+  // KPIs (totals across the selected range)
+  const sumDeals = data.reduce((s,d)=>s+d.deals,0);
+  const sumRev = data.reduce((s,d)=>s+d.revenue,0);
+  const sumArpa = data.reduce((s,d)=>s+d.arpa,0);
+  const sumDemos = data.reduce((s,d)=>s+d.demos,0);
+  const sumTen = data.reduce((s,d)=>s+d.tenancies,0);
+  const overallArpu = sumDeals>0 ? sumArpa/sumDeals : 0;
+  const overallCr = sumDemos>0 ? sumDeals/sumDemos*100 : 0;
+  const last = data[data.length-1], prev = data[data.length-2];
+  const dRev = (last && prev) ? ((last.revenue - prev.revenue) / (prev.revenue || 1)) * 100 : null;
+  const dDeals = (last && prev) ? last.deals - prev.deals : null;
+
+  const kpis = [
+    {lbl:'Total revenue', val:fmtMoney(sumRev), delta: dRev!==null ? `${dRev>=0?'▲':'▼'} ${Math.abs(dRev).toFixed(0)}% vs prev mo` : '', up: dRev>=0},
+    {lbl:'Total deals', val:fmtNum(sumDeals), delta: dDeals!==null ? `${dDeals>=0?'▲':'▼'} ${Math.abs(dDeals)} vs prev mo` : '', up: dDeals>=0},
+    {lbl:'Total demos', val:fmtNum(sumDemos), delta: '', up: true},
+    {lbl:'ARPU (avg)', val:fmtMoney(overallArpu), delta: 'Avg revenue / deal', up: true},
+    {lbl:'Conversion rate', val:overallCr.toFixed(1)+'%', delta: 'Deals / demos', up: true},
+    {lbl:'Tenancies sold', val:fmtNum(sumTen), delta: '', up: true},
+  ];
+  document.getElementById('dashKpis').innerHTML = kpis.map(k=>`
+    <div class="kpi">
+      <div class="lbl">${k.lbl}</div>
+      <div class="val">${k.val}</div>
+      ${k.delta ? `<div class="delta ${k.up?'up':'down'}">${k.delta}</div>` : ''}
+    </div>`).join('');
+
+  // Charts
+  const chartsDiv = document.getElementById('dashCharts');
+  chartsDiv.innerHTML = '';
+
+  // 1. Revenue line chart
+  chartsDiv.insertAdjacentHTML('beforeend', chartCard('span-8',
+    'Revenue trend',
+    'Total deal value per month',
+    lineChart(data.map(d=>({x:d.name, y:d.revenue})), {color: '#00A66A', yFmt: fmtMoneyShort, target: data[0]?.targets?.revenue_target})
+  ));
+
+  // 2. ARPU mini bar chart
+  chartsDiv.insertAdjacentHTML('beforeend', chartCard('span-4',
+    'ARPU by month',
+    'Avg revenue per user (deal)',
+    barChart(data.map(d=>({x:d.name, y:d.arpu})), {color:'#3F7CFF', yFmt: fmtMoneyShort})
+  ));
+
+  // 3. Deals vs Demos vs Targets grouped bar — auto-degrade if no demos
+  const hasDemos = sumDemos > 0;
+  chartsDiv.insertAdjacentHTML('beforeend', chartCard('span-6',
+    hasDemos ? 'Deals & Demos' : 'Deals',
+    hasDemos ? 'Actual vs target by month' : 'Actual vs target by month — log demos in Month View → Targets to enable demo bars',
+    hasDemos
+      ? groupedBars(data.map(d=>({x:d.name, demos:d.demos, deals:d.deals, demoT:d.targets.demo_target||0, dealT:d.targets.deal_target||0})), {showDemos:true})
+      : groupedBars(data.map(d=>({x:d.name, demos:0, deals:d.deals, demoT:0, dealT:d.targets.deal_target||0})), {showDemos:false})
+  ));
+
+  // 4. Package mix pie
+  const pkgAgg = aggregateBy(data, d=>d.dealsList, 'package');
+  chartsDiv.insertAdjacentHTML('beforeend', chartCard('span-3',
+    'Package mix',
+    `${data.length} mo of deals`,
+    pieChart(pkgAgg)
+  ));
+
+  // 5. Payment mix pie
+  const payAgg = aggregateBy(data, d=>d.dealsList, 'payment');
+  chartsDiv.insertAdjacentHTML('beforeend', chartCard('span-3',
+    'Payment type',
+    'Monthly vs Annual',
+    pieChart(payAgg)
+  ));
+
+  // 6. Conversion rate by month
+  const crData = data.filter(d=>d.demos>0).map(d=>({x:d.name, y:d.cr}));
+  chartsDiv.insertAdjacentHTML('beforeend', chartCard('span-6',
+    'Conversion rate',
+    crData.length ? 'Deals / demos' : 'No demo data tracked yet',
+    crData.length
+      ? lineChart(crData, {color:'#B65CCB', yFmt: v=>v.toFixed(0)+'%', minMax: 100})
+      : `<div class="empty" style="padding:30px">Track demos in Month View → Targets to see your conversion rate trend.</div>`
+  ));
+
+  // 7. Tenancies sold per month
+  chartsDiv.insertAdjacentHTML('beforeend', chartCard('span-6',
+    'Tenancies sold',
+    'Total tenancies across all deals',
+    barChart(data.map(d=>({x:d.name, y:d.tenancies})), {color:'#E89B2A', yFmt: fmtNum})
+  ));
+
+  // 8. Top customers (by value) across the range
+  const allDeals = data.flatMap(d=>d.dealsList.map(x=>({...x, _month:d.name})));
+  const top = allDeals.slice().sort((a,b)=>(b.value||0)-(a.value||0)).slice(0,10);
+  chartsDiv.insertAdjacentHTML('beforeend', chartCard('span-12',
+    'Top 10 deals by value',
+    `Across ${data.length} months — list price`,
+    hbarList(top.map(d=>({label:d.customer, sub:`${d._month}${d.package?' · '+d.package:''}`, value:d.value||0})), {fmt: fmtMoney})
+  ));
+}
+
+function hbarList(rows, opts={}){
+  if(!rows.length) return svgEmpty();
+  const fmt = opts.fmt || fmtNum;
+  const max = Math.max(1, ...rows.map(r=>r.value));
+  return `<div class="hbar-list">${rows.map(r=>{
+    const w = (r.value/max*100).toFixed(1);
+    return `<div class="hbar-row">
+      <div class="name">${esc(r.label)}${r.sub?`<span class="sub">${esc(r.sub)}</span>`:''}</div>
+      <div class="track"><div style="width:${w}%"></div></div>
+      <div class="val">${fmt(r.value)}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function chartCard(span, title, sub, body){
+  return `<div class="chart-card ${span}"><h4>${title}</h4><div class="sub">${sub}</div>${body}</div>`;
+}
+
+function aggregateBy(data, listFn, key){
+  const tally = {};
+  data.forEach(d=>{ listFn(d).forEach(x=>{ const k = x[key] || 'Unspecified'; tally[k] = (tally[k]||0) + 1; }); });
+  return Object.entries(tally).map(([k,v])=>({label:k, value:v}));
+}
+
+/* ===== SVG charts ===== */
+
+function pieChart(data){
+  if(!data.length || data.every(d=>!d.value)) return svgEmpty();
+  const total = data.reduce((s,d)=>s+d.value,0);
+  const cx=110, cy=110, r=88, ir=44;
+  let angle=-Math.PI/2, paths='';
+  data.forEach((d,i)=>{
+    const slice = (d.value/total)*Math.PI*2;
+    const x1 = cx + r*Math.cos(angle), y1 = cy + r*Math.sin(angle);
+    const x2 = cx + r*Math.cos(angle+slice), y2 = cy + r*Math.sin(angle+slice);
+    const x3 = cx + ir*Math.cos(angle+slice), y3 = cy + ir*Math.sin(angle+slice);
+    const x4 = cx + ir*Math.cos(angle), y4 = cy + ir*Math.sin(angle);
+    const large = slice > Math.PI ? 1 : 0;
+    paths += `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L${x3.toFixed(2)} ${y3.toFixed(2)} A${ir} ${ir} 0 ${large} 0 ${x4.toFixed(2)} ${y4.toFixed(2)} Z" fill="${COLORS[i%COLORS.length]}"><title>${esc(d.label)}: ${d.value} (${(d.value/total*100).toFixed(0)}%)</title></path>`;
+    angle += slice;
+  });
+  const legend = data.map((d,i)=>`<div class="item"><span class="swatch" style="background:${COLORS[i%COLORS.length]}"></span>${esc(d.label)} <strong style="color:var(--text)">${d.value}</strong></div>`).join('');
+  return `<svg viewBox="0 0 220 220" class="chart-svg" style="max-height:220px">${paths}<text x="110" y="105" text-anchor="middle" font-weight="700" font-size="22" fill="#0F1A24">${total}</text><text x="110" y="125" text-anchor="middle" font-size="11" fill="#67768A">total</text></svg><div class="legend">${legend}</div>`;
+}
+
+function barChart(data, opts={}){
+  if(!data.length) return svgEmpty();
+  const yFmt = opts.yFmt || fmtNum;
+  const horizontal = opts.horizontal;
+  const W=560, H=240, pad={l:48, r:14, t:14, b: horizontal? 14: 36};
+  const max = Math.max(1, ...data.map(d=>d.y||0));
+
+  if(horizontal){
+    const rowH = (H - pad.t - pad.b) / data.length;
+    let bars='', labels='';
+    data.forEach((d,i)=>{
+      const y = pad.t + i*rowH + 6;
+      const w = (d.y/max) * (W - pad.l - pad.r - 80);
+      bars += `<rect x="${pad.l+80}" y="${y}" width="${Math.max(2,w).toFixed(1)}" height="${(rowH-12).toFixed(1)}" fill="${opts.color||'#00A66A'}" rx="3"><title>${esc(d.x)}: ${yFmt(d.y)}</title></rect>`;
+      labels += `<text x="${pad.l+76}" y="${y + (rowH-12)/2 + 4}" text-anchor="end" font-size="11" fill="#2B3947">${esc(String(d.x).slice(0,18))}</text>`;
+      labels += `<text x="${pad.l+80+w+6}" y="${y + (rowH-12)/2 + 4}" font-size="11" fill="#67768A">${yFmt(d.y)}</text>`;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" class="chart-svg" preserveAspectRatio="xMidYMid meet">${bars}${labels}</svg>`;
+  }
+
+  // vertical
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+  const bw = innerW / data.length * 0.65;
+  const gap = innerW / data.length * 0.35;
+  let bars='', xLabels='', yLabels='', grid='';
+  // y gridlines
+  const ticks = 4;
+  for(let i=0; i<=ticks; i++){
+    const v = max * (1 - i/ticks);
+    const y = pad.t + (innerH * i/ticks);
+    grid += `<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="#E4E8EF" stroke-width="1"/>`;
+    yLabels += `<text x="${pad.l-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8C99AC">${yFmt(v)}</text>`;
+  }
+  data.forEach((d,i)=>{
+    const x = pad.l + (innerW/data.length)*i + gap/2;
+    const h = (d.y / max) * innerH;
+    const y = pad.t + innerH - h;
+    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${opts.color||'#00A66A'}" rx="3"><title>${esc(d.x)}: ${yFmt(d.y)}</title></rect>`;
+    xLabels += `<text x="${(x + bw/2).toFixed(1)}" y="${H - pad.b + 16}" text-anchor="middle" font-size="10" fill="#67768A">${esc(shortMonth(d.x))}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart-svg" preserveAspectRatio="xMidYMid meet">${grid}${bars}${xLabels}${yLabels}</svg>`;
+}
+
+function lineChart(data, opts={}){
+  if(!data.length) return svgEmpty();
+  const yFmt = opts.yFmt || fmtNum;
+  const W=560, H=240, pad={l:48, r:14, t:14, b:36};
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+  const max = Math.max(opts.minMax||1, ...data.map(d=>d.y||0), opts.target||0);
+  const stepX = data.length>1 ? innerW / (data.length-1) : 0;
+  let pts = data.map((d,i)=>[pad.l + i*stepX, pad.t + innerH - (d.y/max)*innerH]);
+  let grid='', yLabels='';
+  for(let i=0;i<=4;i++){
+    const v = max * (1 - i/4);
+    const y = pad.t + (innerH * i/4);
+    grid += `<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="#E4E8EF" stroke-width="1"/>`;
+    yLabels += `<text x="${pad.l-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8C99AC">${yFmt(v)}</text>`;
+  }
+  // area fill
+  const areaPath = `M${pts[0][0]} ${pad.t+innerH} ` + pts.map(p=>`L${p[0]} ${p[1]}`).join(' ') + ` L${pts[pts.length-1][0]} ${pad.t+innerH} Z`;
+  const linePath = `M${pts[0][0]} ${pts[0][1]} ` + pts.slice(1).map(p=>`L${p[0]} ${p[1]}`).join(' ');
+  let dots='', xLabels='';
+  data.forEach((d,i)=>{
+    dots += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="4" fill="${opts.color||'#00A66A'}" stroke="#fff" stroke-width="2"><title>${esc(d.x)}: ${yFmt(d.y)}</title></circle>`;
+    xLabels += `<text x="${pts[i][0]}" y="${H - pad.b + 16}" text-anchor="middle" font-size="10" fill="#67768A">${esc(shortMonth(d.x))}</text>`;
+  });
+  let targetLine = '';
+  if(opts.target){
+    const ty = pad.t + innerH - (opts.target/max)*innerH;
+    targetLine = `<line x1="${pad.l}" x2="${W-pad.r}" y1="${ty}" y2="${ty}" stroke="#E15265" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${W-pad.r}" y="${ty-4}" text-anchor="end" font-size="10" fill="#E15265">target ${yFmt(opts.target)}</text>`;
+  }
+  const c = opts.color || '#00A66A';
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart-svg" preserveAspectRatio="xMidYMid meet">
+    <defs><linearGradient id="g_${c.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c}" stop-opacity="0.25"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<path d="${areaPath}" fill="url(#g_${c.slice(1)})"/><path d="${linePath}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>${targetLine}${dots}${xLabels}${yLabels}
+  </svg>`;
+}
+
+function groupedBars(data, opts={}){
+  if(!data.length) return svgEmpty();
+  const showDemos = opts.showDemos !== false;
+  const series = showDemos
+    ? [{k:'demos',c:'#E89B2A',label:'Demos'},{k:'demoT',c:'#FCE2BB',label:'Demo target'},{k:'deals',c:'#3F7CFF',label:'Deals'},{k:'dealT',c:'#D5E1FA',label:'Deal target'}]
+    : [{k:'deals',c:'#3F7CFF',label:'Deals'},{k:'dealT',c:'#D5E1FA',label:'Deal target'}];
+  const W=560, H=260, pad={l:42, r:14, t:14, b:46};
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+  const max = Math.max(1, ...data.flatMap(d=>series.map(s=>d[s.k])));
+  const groupW = innerW / data.length;
+  const groupPad = groupW * 0.15;
+  const usable = groupW - groupPad*2;
+  const bw = usable / series.length - 3;
+  let bars='', xLabels='', grid='', yLabels='';
+  for(let i=0;i<=4;i++){
+    const v = max*(1-i/4);
+    const y = pad.t + innerH*i/4;
+    grid += `<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="#E4E8EF" stroke-width="1"/>`;
+    yLabels += `<text x="${pad.l-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#8C99AC">${Math.round(v)}</text>`;
+  }
+  data.forEach((d,i)=>{
+    const x0 = pad.l + groupW*i + groupPad;
+    series.forEach((s,j)=>{
+      const v = d[s.k]||0;
+      const h = (v/max)*innerH;
+      const x = x0 + j*(bw + 3);
+      const y = pad.t + innerH - h;
+      bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(2,bw).toFixed(1)}" height="${h.toFixed(1)}" fill="${s.c}" rx="2"><title>${esc(d.x)} ${s.label}: ${v}</title></rect>`;
+    });
+    xLabels += `<text x="${(pad.l + groupW*i + groupW/2).toFixed(1)}" y="${H - pad.b + 16}" text-anchor="middle" font-size="10" fill="#67768A">${esc(shortMonth(d.x))}</text>`;
+  });
+  const legend = `<div class="legend">${series.map(s=>`<div class="item"><span class="swatch" style="background:${s.c}"></span>${s.label}</div>`).join('')}</div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart-svg" preserveAspectRatio="xMidYMid meet">${grid}${bars}${xLabels}${yLabels}</svg>${legend}`;
+}
+
+function shortMonth(name){ if(!name) return ''; const p=String(name).split(' '); if(p.length===2) return p[0]+' '+p[1].slice(2); return name; }
+function svgEmpty(){ return '<div class="empty" style="padding:30px">No data</div>'; }
+
+/* ============== AUTH ============== */
+async function signIn(e){
+  e.preventDefault();
+  const f = e.target;
+  const email = f.email.value.trim();
+  const password = f.password.value;
+  const btn = document.getElementById('loginBtn');
+  const errBox = document.getElementById('loginError');
+  errBox.textContent = '';
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  const { error } = await supa.auth.signInWithPassword({ email, password });
+  btn.disabled = false; btn.textContent = 'Sign in';
+  if(error){ errBox.textContent = error.message; return; }
+  await onAuthed();
+}
+
+async function signOut(){
+  await supa.auth.signOut();
+  cloudReady = false;
+  location.reload();
+}
+
+async function onAuthed(){
+  const { data: { user } } = await supa.auth.getUser();
+  document.getElementById('loginScreen').classList.remove('open');
+  document.getElementById('userPill').style.display = 'inline-flex';
+  document.getElementById('userPill').textContent = '👤 ' + (user?.email || 'signed in');
+  document.getElementById('logoutBtn').style.display = '';
+  await loadFromCloud();
+  // Pick default month now that we have data
+  activeMonth = pickDefaultMonth();
+  activeYear = parseInt(activeMonth.split(' ')[1]);
+  // Now bootstrap the rest of the UI
+  render();
+  renderPkgChips();
+  renderPayChips();
+  recalcPreview();
+  const dateInput = document.querySelector('#dealForm input[name="date"]');
+  if(dateInput && !dateInput.value) dateInput.value = todayISO();
+  subscribeToCloud();
+}
+
+async function boot(){
+  setSyncStatus('saving','Connecting…');
+  const { data: { session } } = await supa.auth.getSession();
+  if(session){
+    await onAuthed();
+  } else {
+    setSyncStatus('idle','Not signed in');
+    document.getElementById('loginScreen').classList.add('open');
+  }
+  // Always wire ESC + backdrop close handlers
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.getElementById('editModal').classList.contains('open')) closeEditModal(); });
+  document.getElementById('editModal').addEventListener('click', e=>{ if(e.target.id==='editModal') closeEditModal(); });
+}
+
+boot();
+</script>
+</body>
+</html>
